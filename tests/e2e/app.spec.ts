@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 import { initialState } from "../../src/domain";
 import type { AppState } from "../../src/domain";
+import { readFile } from "node:fs/promises";
 
 async function guest(page: Page, scenario?: AppState) {
   if (scenario)
@@ -277,6 +278,7 @@ test("notícias usam fontes reais e fornecem referência para avaliação", asyn
   await page
     .getByLabel("Justificativa", { exact: true })
     .fill("A apresentação fornece contexto para a minha análise.");
+  await page.getByRole("spinbutton", { name: "Nosso valor" }).fill("18");
   await page.getByRole("button", { name: "Salvar avaliação" }).click();
   await navigation
     .getByRole("button", { name: "Avaliações", exact: true })
@@ -285,6 +287,121 @@ test("notícias usam fontes reais e fornecem referência para avaliação", asyn
   await expect(
     page.getByRole("link", { name: "Consultar fonte" }),
   ).toHaveAttribute("href", /alerrandro-e-apresentado/);
+});
+
+test("pesquisa de preços mostra fontes, exporta incerteza e registra valor independente", async ({
+  page,
+}, info) => {
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Preços MC", exact: true })
+    .click();
+  await expect(page.locator(".valuation-window")).toContainText(
+    "2ª janela de 2026",
+  );
+  await expect(page.locator(".valuation-window")).toContainText("11/09/2026");
+  await page
+    .getByLabel("Jogador do piloto")
+    .selectOption("flamengo-joaquin-freitas");
+  await expect(page.locator(".valuation-result h2")).toHaveText(
+    "Ainda sem estimativa",
+  );
+  await expect(page.locator(".valuation-observation")).toContainText(
+    "US$ 7 mi",
+  );
+  await expect(page.locator(".valuation-observation")).toContainText(
+    "80% dos direitos",
+  );
+  await page.getByRole("button", { name: "Conferir versões e fontes" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "Divergência entre fontes",
+  );
+  await expect(page.getByRole("dialog")).toContainText("US$ 2 mi");
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Abrir documento original" })
+      .last(),
+  ).toHaveAttribute("href", /\.pdf#page=42$/);
+  await page
+    .getByRole("button", { name: "Fechar janela", exact: true })
+    .click();
+  const downloadEvent = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Exportar pesquisa", exact: true })
+    .click();
+  const download = await downloadEvent;
+  const exported = JSON.parse(await readFile((await download.path())!, "utf8"));
+  expect(exported.status).toBe("insufficient");
+  expect(exported.rangeBrlMillions).toBeNull();
+  expect(exported.window.id).toBe("br-a-2026-2");
+  expect(exported.excluded.length).toBeGreaterThan(0);
+  await page
+    .getByRole("button", { name: "Registrar meu valor", exact: true })
+    .click();
+  await expect(
+    page.getByRole("spinbutton", { name: "Nosso valor" }),
+  ).toHaveValue("");
+  await expect(page.getByLabel("Fonte ou notícia")).toHaveValue(
+    /freitas-celebra-chegada/,
+  );
+  await page.getByRole("spinbutton", { name: "Nosso valor" }).fill("42");
+  await page
+    .getByLabel("Justificativa", { exact: true })
+    .fill(
+      "Minha análise distingue a parcela fixa dos bônus e considera a participação adquirida.",
+    );
+  await page
+    .getByRole("button", { name: "Salvar avaliação", exact: true })
+    .click();
+  await nav(page, info)
+    .getByRole("button", { name: "Avaliações", exact: true })
+    .click();
+  await expect(page.locator(".evaluation-card")).toContainText(
+    "Joaquín Freitas",
+  );
+  await expect(page.locator(".evaluation-card")).toContainText("R$ 42 mi");
+  await nav(page, info)
+    .getByRole("button", { name: "Escalação", exact: true })
+    .click();
+  await expect(page.locator(".metric").first()).toContainText("R$ 15 mi");
+});
+
+test("negociações distinguem valor ausente, empréstimo e registros fora do recorte", async ({
+  page,
+}, info) => {
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Preços MC", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Negociações", exact: true }).click();
+  await expect(page.locator(".valuation-deal-card")).toHaveCount(28);
+  await page.getByLabel("Buscar negociações").fill("Sanabria");
+  await expect(page.locator(".valuation-deal-card")).toHaveCount(1);
+  await expect(page.locator(".valuation-deal-card")).toContainText(
+    "Não divulgado",
+  );
+  await expect(page.locator(".valuation-deal-card")).not.toContainText("R$ 0");
+  await page.getByLabel("Buscar negociações").fill("Gabriel Pereira");
+  await expect(page.locator(".valuation-deal-card")).toContainText(
+    "Empréstimo",
+  );
+  await page.getByLabel("Buscar negociações").fill("Chris");
+  await expect(page.locator(".valuation-deal-card")).toHaveCount(0);
+  await page.getByLabel("Incluir registros fora do recorte").check();
+  await expect(page.locator(".valuation-deal-card")).toHaveCount(1);
+  await expect(page.locator(".valuation-deal-card")).toContainText(
+    "Não divulgado",
+  );
+  await page.getByRole("tab", { name: "Como calculamos", exact: true }).click();
+  await expect(page.locator(".valuation-method")).toContainText(
+    "Sem três casos",
+  );
+  if (info.project.name === "mobile")
+    await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
 test("mercado busca sem acento, favoritos e layout de 320px", async ({

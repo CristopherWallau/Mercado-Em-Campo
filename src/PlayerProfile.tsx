@@ -10,6 +10,7 @@ import { positionNames } from "./data";
 import type { AppState } from "./domain";
 import { ownValue, playerScore } from "./domain";
 import { Avatar, dateText, money, scoreText } from "./ui";
+import { ValuationCard } from "./Pricing";
 
 export function PlayerProfile({
   player,
@@ -21,6 +22,7 @@ export function PlayerProfile({
   onEvaluate,
   onMove,
   onBench,
+  onResearch,
 }: {
   player: Player;
   state: AppState;
@@ -31,6 +33,7 @@ export function PlayerProfile({
   onEvaluate: () => void;
   onMove: () => void;
   onBench: () => void;
+  onResearch: () => void;
 }) {
   const evaluation = state.evaluations[player.id];
   return (
@@ -161,6 +164,7 @@ export function PlayerProfile({
         </div>
       </div>
       <div className="player-profile-footer panel">
+        <ValuationCard player={player} onResearch={onResearch} />
         <p>
           {starter
             ? "Veja quem pode ocupar esta posição, considerando seu orçamento e o limite de estrangeiros."

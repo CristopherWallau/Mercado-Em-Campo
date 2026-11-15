@@ -1,0 +1,1077 @@
+{
+  "version": 1,
+  "checkedAt": "2026-11-15",
+  "calendarVerifiedThrough": "2026-12-31",
+  "windows": [
+    {
+      "id": "br-a-2026-1",
+      "label": "Brasil · Série A · 1ª janela de 2026",
+      "startsOn": "2026-01-05",
+      "internationalStartsOn": "2026-01-05",
+      "endsOn": "2026-03-03",
+      "sourceUrl": "https://www.cbf.com.br/a-cbf/drt/janela-de-transferencia"
+    },
+    {
+      "id": "br-a-2026-2",
+      "label": "Brasil · Série A · 2ª janela de 2026",
+      "startsOn": "2026-07-09",
+      "internationalStartsOn": "2026-07-20",
+      "endsOn": "2026-09-11",
+      "sourceUrl": "https://www.cbf.com.br/a-cbf/drt/janela-de-transferencia"
+    }
+  ],
+  "deals": [
+    {
+      "id": "kerwin-vargas",
+      "playerName": "Kerwin Vargas",
+      "catalogPlayerId": null,
+      "position": null,
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Athletico-PR",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 5.2,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "jorge-rivaldo",
+      "playerName": "Jorge Rivaldo",
+      "catalogPlayerId": null,
+      "position": null,
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Athletico-PR",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 1.2,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "ruan",
+      "playerName": "Ruan",
+      "catalogPlayerId": null,
+      "position": null,
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Atlético-MG",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 3.5,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "fred",
+      "playerName": "Fred",
+      "catalogPlayerId": null,
+      "position": "VOL",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Atlético-MG",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 2,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "marco-moreno",
+      "playerName": "Marco Moreno",
+      "catalogPlayerId": null,
+      "position": "ZAG",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Bahia",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 1.5,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "guido-herrera",
+      "playerName": "Guido Herrera",
+      "catalogPlayerId": null,
+      "position": "GOL",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Bahia",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 0.438,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "nahuel-ferraresi",
+      "playerName": "Nahuel Ferraresi",
+      "catalogPlayerId": null,
+      "position": "ZAG",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Botafogo",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 3.5,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "domingos-andrade",
+      "playerName": "Domingos Andrade",
+      "catalogPlayerId": null,
+      "position": "VOL",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Botafogo",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 1.5,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "warleson",
+      "playerName": "Warleson",
+      "catalogPlayerId": null,
+      "position": "GOL",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Botafogo",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 0.75,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "lucas-monzon",
+      "playerName": "Lucas Monzón",
+      "catalogPlayerId": null,
+      "position": "ZAG",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Botafogo",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 0.7,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "gustavo-marques",
+      "playerName": "Gustavo Marques",
+      "catalogPlayerId": null,
+      "position": "ZAG",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "RB Bragantino",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 3.5,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "antonio-galeano",
+      "playerName": "Antonio Galeano",
+      "catalogPlayerId": null,
+      "position": null,
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Remo",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 0.5,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "Lance!",
+          "url": "https://www.lance.com.br/futebol-nacional/janela-do-brasileirao-encerrada-veja-quem-mais-gastou-e-todas-as-negociacoes.html",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da segunda janela; valores de imprensa sem decomposição contratual.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "vasco-colidio",
+      "playerName": "Facundo Colidio",
+      "catalogPlayerId": null,
+      "position": "CA",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Vasco",
+      "seller": "River Plate",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 23,
+        "currency": "BRL",
+        "basis": "headline",
+        "brlMillions": 23,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/vasco/noticia/2026/09/12/pagamentos-futuros-e-atletas-emprestados-vasco-reforca-elenco-na-janela-mesmo-sem-venda-da-saf.ghtml",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço das contratações e modalidades de negócio.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Valor noticiado em reais. Participação adquirida e parcela fixa ainda precisam de fonte consolidada."
+    },
+    {
+      "id": "vasco-bruno-duarte",
+      "playerName": "Bruno Duarte",
+      "catalogPlayerId": null,
+      "position": "CA",
+      "age": 30,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Vasco",
+      "seller": "Estrela Vermelha",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 12,
+        "currency": "BRL",
+        "basis": "headline",
+        "brlMillions": 12,
+        "bonuses": null
+      },
+      "review": "conflict",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/vasco/noticia/2026/09/12/pagamentos-futuros-e-atletas-emprestados-vasco-reforca-elenco-na-janela-mesmo-sem-venda-da-saf.ghtml",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço das contratações e modalidades de negócio.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        },
+        {
+          "publisher": "NetLusa",
+          "url": "https://netlusa.com.br/noticias-da-portuguesa/venda-de-atacante-ao-vasco-deve-render-cerca-de-r-100-mil-para-a-lusa",
+          "publishedOn": null,
+          "note": "Matéria cita € 2 mi; balanço do ge cita US$ 2 mi. Não escolher uma moeda sem conciliação.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Divergência na moeda de origem. O valor aproximado em reais não resolve a diferença contratual."
+    },
+    {
+      "id": "santiago-sosa",
+      "playerName": "Santiago Sosa",
+      "catalogPlayerId": null,
+      "position": "VOL",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Vasco",
+      "seller": "Racing",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 36,
+        "currency": "BRL",
+        "basis": "headline",
+        "brlMillions": 36,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/vasco/noticia/2026/09/12/pagamentos-futuros-e-atletas-emprestados-vasco-reforca-elenco-na-janela-mesmo-sem-venda-da-saf.ghtml",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço das contratações e modalidades de negócio.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "alan-lescano",
+      "playerName": "Alan Lescano",
+      "catalogPlayerId": null,
+      "position": "MEI",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Vasco",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 36,
+        "currency": "BRL",
+        "basis": "headline",
+        "brlMillions": 36,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/vasco/noticia/2026/09/12/pagamentos-futuros-e-atletas-emprestados-vasco-reforca-elenco-na-janela-mesmo-sem-venda-da-saf.ghtml",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço das contratações e modalidades de negócio.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "gabriel-pereira",
+      "playerName": "Gabriel Pereira",
+      "catalogPlayerId": null,
+      "position": "ZAG",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Vasco",
+      "seller": "Copenhagen",
+      "destination": "BR-A",
+      "kind": "loan",
+      "rightsPct": null,
+      "fee": {
+        "amount": 1.5,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": 9,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/vasco/noticia/2026/09/12/pagamentos-futuros-e-atletas-emprestados-vasco-reforca-elenco-na-janela-mesmo-sem-venda-da-saf.ghtml",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço das contratações e modalidades de negócio.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Taxa de empréstimo; opção ou obrigação de compra não equivale a compra concluída."
+    },
+    {
+      "id": "paulinho",
+      "playerName": "Paulinho",
+      "catalogPlayerId": null,
+      "position": "LE",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Vasco",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "free",
+      "rightsPct": null,
+      "fee": {
+        "amount": 0,
+        "currency": "BRL",
+        "basis": "fixed",
+        "brlMillions": 0,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/vasco/noticia/2026/09/12/pagamentos-futuros-e-atletas-emprestados-vasco-reforca-elenco-na-janela-mesmo-sem-venda-da-saf.ghtml",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço das contratações e modalidades de negócio.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Pré-contrato. Sem taxa não significa ausência de luvas, salário ou comissões."
+    },
+    {
+      "id": "flamengo-joaquin-freitas",
+      "playerName": "Joaquín Freitas",
+      "catalogPlayerId": "flamengo-joaquin-freitas",
+      "position": "CA",
+      "age": 19,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Flamengo",
+      "seller": "River Plate",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": 80,
+      "fee": {
+        "amount": 7,
+        "currency": "USD",
+        "basis": "fixed",
+        "brlMillions": 36.31,
+        "bonuses": 2
+      },
+      "review": "conflict",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/flamengo/noticia/2026/09/04/freitas-celebra-chegada-ao-flamengo-e-promete-intensidade-nao-tem-uma-bola-perdida.ghtml",
+          "publishedOn": "2026-09-04",
+          "note": "Freitas: US$ 7 mi fixos e US$ 2 mi condicionais segundo o Flamengo; River informa US$ 15 mi. Compra de 80%.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        },
+        {
+          "publisher": "O Dia",
+          "url": "https://odia.ig.com.br/esporte/flamengo/2026/09/amp/7297895-valencia-e-joaquin-freitas-sao-regularizados-no-bid.html",
+          "publishedOn": "2026-09-02",
+          "note": "BID de 02/09; Valencia por € 5 mi, Freitas por US$ 7 mi fixos mais US$ 2 mi condicionais.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        },
+        {
+          "publisher": "Flamengo",
+          "url": "https://storage.googleapis.com/crf-strapi-media-prd/Relatorio_de_Transparencia_e_Demonstracoes_Financeiras_3_Tri_2026_d4fa815359/Relatorio_de_Transparencia_e_Demonstracoes_Financeiras_3_Tri_2026_d4fa815359.pdf#page=42",
+          "publishedOn": null,
+          "note": "Nota 7: totais capitalizados de R$ 66,787 mi (Freitas) e R$ 43,947 mi (Valencia). Incluem despesas além da taxa de transferência. Publicação não datada no PDF.",
+          "type": "official",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Há versões divergentes. O custo contábil oficial inclui luvas, impostos e intermediação; não substitui a taxa fixa isolada."
+    },
+    {
+      "id": "flamengo-anthony-valencia",
+      "playerName": "Anthony Valencia",
+      "catalogPlayerId": "flamengo-anthony-valencia",
+      "position": "PD",
+      "age": 23,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Flamengo",
+      "seller": "Royal Antwerp",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 5,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": 30,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "O Dia",
+          "url": "https://odia.ig.com.br/esporte/flamengo/2026/09/amp/7297895-valencia-e-joaquin-freitas-sao-regularizados-no-bid.html",
+          "publishedOn": "2026-09-02",
+          "note": "BID de 02/09; Valencia por € 5 mi, Freitas por US$ 7 mi fixos mais US$ 2 mi condicionais.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        },
+        {
+          "publisher": "Flamengo",
+          "url": "https://storage.googleapis.com/crf-strapi-media-prd/Relatorio_de_Transparencia_e_Demonstracoes_Financeiras_3_Tri_2026_d4fa815359/Relatorio_de_Transparencia_e_Demonstracoes_Financeiras_3_Tri_2026_d4fa815359.pdf#page=42",
+          "publishedOn": null,
+          "note": "Nota 7: totais capitalizados de R$ 66,787 mi (Freitas) e R$ 43,947 mi (Valencia). Incluem despesas além da taxa de transferência. Publicação não datada no PDF.",
+          "type": "official",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Notícia apresenta cerca de R$ 30 mi; custo contábil total é outra medida. Percentual e bônus precisam de conciliação."
+    },
+    {
+      "id": "everton-cebolinha",
+      "playerName": "Everton Cebolinha",
+      "catalogPlayerId": null,
+      "position": "PE",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Santos",
+      "seller": "Flamengo",
+      "destination": "BR-A",
+      "kind": "free",
+      "rightsPct": null,
+      "fee": {
+        "amount": 0,
+        "currency": "BRL",
+        "basis": "fixed",
+        "brlMillions": 0,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/flamengo/noticia/2026/09/12/balanco-da-janela-do-flamengo-tem-interesse-em-astros-dupla-de-reforcos-e-polemica-com-plata.ghtml",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da janela do Flamengo.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Rescisão e contratação sem taxa; não usar zero como preço de centroavante contratado."
+    },
+    {
+      "id": "plata-nao-concluido",
+      "playerName": "Gonzalo Plata",
+      "catalogPlayerId": "flamengo-g-plata",
+      "position": "PD",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Dínamo Moscou",
+      "seller": "Flamengo",
+      "destination": "abroad",
+      "kind": "unknown",
+      "rightsPct": null,
+      "fee": {
+        "amount": 10,
+        "currency": "EUR",
+        "basis": "headline",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "conflict",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/flamengo/noticia/2026/09/12/balanco-da-janela-do-flamengo-tem-interesse-em-astros-dupla-de-reforcos-e-polemica-com-plata.ghtml",
+          "publishedOn": "2026-09-12",
+          "note": "Balanço da janela do Flamengo.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Negociação desfeita após exames. Não é venda concluída nem comparável."
+    },
+    {
+      "id": "nicolas-azambuja",
+      "playerName": "Nicolás Azambuja",
+      "catalogPlayerId": null,
+      "position": "CA",
+      "age": 18,
+      "announcedOn": "2026-08-19",
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Athletico-PR",
+      "seller": "Danubio",
+      "destination": "BR-U20",
+      "kind": "permanent",
+      "rightsPct": 70,
+      "fee": {
+        "amount": 1,
+        "currency": "USD",
+        "basis": "fixed",
+        "brlMillions": 5,
+        "bonuses": null
+      },
+      "review": "reviewed",
+      "evidence": [
+        {
+          "publisher": "Esporte News Mundo / Terra",
+          "url": "https://www.terra.com.br/amp/esportes/futebol/internacional/athletico-fecha-contratacao-de-promessa-com-passagem-pela-selecao-uruguaia%2Cd638f6371006baaf478803b4ece2861dk8fewv4e.html",
+          "publishedOn": "2026-08-19",
+          "note": "Reportagem informa US$ 1 mi por 70%, com possibilidade de mais 20% mediante metas.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Reforço inicialmente para o sub-20. Compra parcial; não extrapolar linearmente para 100% dos direitos."
+    },
+    {
+      "id": "inter-sanabria",
+      "playerName": "Sanabria",
+      "catalogPlayerId": "inter-sanabria",
+      "position": "CA",
+      "age": 30,
+      "announcedOn": "2026-08-20",
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Internacional",
+      "seller": "Cremonese",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": null,
+        "currency": "BRL",
+        "basis": "undisclosed",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "reviewed",
+      "evidence": [
+        {
+          "publisher": "Sport Club Internacional",
+          "url": "https://sitiooficial.internacional.com.br/noticias/masculino/sanabria-e-o-novo-atacante-do-inter",
+          "publishedOn": "2026-08-20",
+          "note": "Anúncio confirma transferência definitiva e contrato até dezembro de 2029; não publica taxa.",
+          "type": "official",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Valor não divulgado. Nunca converter ausência de informação em custo zero."
+    },
+    {
+      "id": "palmeiras-bruno-bertinato",
+      "playerName": "Bruno Bertinato",
+      "catalogPlayerId": "palmeiras-bruno-bertinato",
+      "position": "GOL",
+      "age": null,
+      "announcedOn": "2026-08-25",
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Palmeiras",
+      "seller": "Portuguesa",
+      "destination": "BR-A",
+      "kind": "free",
+      "rightsPct": null,
+      "fee": {
+        "amount": 0,
+        "currency": "BRL",
+        "basis": "fixed",
+        "brlMillions": 0,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/palmeiras/noticia/2026/08/25/palmeiras-anuncia-a-contratacao-do-goleiro-bruno-bertinato.ghtml",
+          "publishedOn": "2026-08-25",
+          "note": "Rescisão com a Portuguesa e vínculo até o fim de 2026.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "gabriel-pec",
+      "playerName": "Gabriel Pec",
+      "catalogPlayerId": null,
+      "position": null,
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Cruzeiro",
+      "seller": "LA Galaxy",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 60,
+        "currency": "BRL",
+        "basis": "headline",
+        "brlMillions": 60,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/cruzeiro/noticia/2026/08/22/cruzeiro-vai-contratar-mais-veja-o-que-sera-feito-ate-o-fim-da-janela.ghtml",
+          "publishedOn": "2026-08-22",
+          "note": "Reportagem cita negociação de R$ 60 mi. Não detalha percentual e parcela fixa.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "ze-lucas",
+      "playerName": "Zé Lucas",
+      "catalogPlayerId": null,
+      "position": "VOL",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Cruzeiro",
+      "seller": "Sport",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 25,
+        "currency": "BRL",
+        "basis": "headline",
+        "brlMillions": 25,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/futebol/times/cruzeiro/noticia/2026/07/20/contratacoes-do-cruzeiro-para-2026-veja-quem-chega-quem-fica-e-quem-vai-embora.ghtml",
+          "publishedOn": "2026-07-20",
+          "note": "Página de acompanhamento atualizada durante a janela; valores apresentados como noticiados.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Percentual, contrato anterior e desempenho pré-negociação ainda não verificados."
+    },
+    {
+      "id": "gabriel-rojas",
+      "playerName": "Gabriel Rojas",
+      "catalogPlayerId": null,
+      "position": "LE",
+      "age": null,
+      "announcedOn": null,
+      "windowId": "br-a-2026-2",
+      "windowConfirmed": true,
+      "buyer": "Cruzeiro",
+      "seller": null,
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": 25,
+        "currency": "BRL",
+        "basis": "headline",
+        "brlMillions": 25,
+        "bonuses": null
+      },
+      "review": "pending",
+      "evidence": [
+        {
+          "publisher": "O Tempo",
+          "url": "https://www.otempo.com.br/sports/cruzeiro/2026/9/15/cruzeiro-fecha-janela-com-sete-reforcos-12-saidas-e-lucro-de-mais-de-r-87-milhoes",
+          "publishedOn": "2026-09-15",
+          "note": "Balanço da segunda janela; composição do preço permanece em conferência.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Valor do balanço geral precisa de confirmação na matéria individual; não participa da estimativa."
+    },
+    {
+      "id": "rene-historico",
+      "playerName": "Renê",
+      "catalogPlayerId": null,
+      "position": "CA",
+      "age": 22,
+      "announcedOn": "2026-06-05",
+      "windowId": null,
+      "windowConfirmed": false,
+      "buyer": "Vitória",
+      "seller": "Portuguesa",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": 50,
+      "fee": {
+        "amount": 1,
+        "currency": "EUR",
+        "basis": "fixed",
+        "brlMillions": 5.8,
+        "bonuses": null
+      },
+      "review": "reviewed",
+      "evidence": [
+        {
+          "publisher": "ge",
+          "url": "https://ge.globo.com/ba/futebol/times/vitoria/noticia/2026/06/05/vitoria-anuncia-a-compra-do-atacante-rene.ghtml",
+          "publishedOn": "2026-06-05",
+          "note": "Compra anunciada em junho; atualização em julho informa ajuste da participação para 50%.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Anúncio anterior ao recorte. Registro de auditoria, sem confirmação de registro na segunda janela."
+    },
+    {
+      "id": "chris-ramos-historico",
+      "playerName": "Chris Ramos",
+      "catalogPlayerId": null,
+      "position": "CA",
+      "age": null,
+      "announcedOn": "2026-07-04",
+      "windowId": null,
+      "windowConfirmed": false,
+      "buyer": "Botafogo",
+      "seller": "Cádiz",
+      "destination": "BR-A",
+      "kind": "permanent",
+      "rightsPct": null,
+      "fee": {
+        "amount": null,
+        "currency": "EUR",
+        "basis": "undisclosed",
+        "brlMillions": null,
+        "bonuses": null
+      },
+      "review": "reviewed",
+      "evidence": [
+        {
+          "publisher": "O Dia",
+          "url": "https://odia.ig.com.br/esporte/botafogo/2026/07/7273268-botafogo-finaliza-compra-de-chris-ramos-que-acerta-novo-contrato.html",
+          "publishedOn": "2026-07-04",
+          "note": "Compra concluída antes da abertura; reportagem diz que os valores não foram divulgados.",
+          "type": "press",
+          "checkedAt": "2026-11-15"
+        }
+      ],
+      "notes": "Estimativa anterior de € 3,5 mi não é preço confirmado. Mantido fora do recorte sem inferir data de registro."
+    }
+  ]
+}

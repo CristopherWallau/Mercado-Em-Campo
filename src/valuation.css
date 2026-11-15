@@ -1,0 +1,667 @@
+.valuation-page {
+  padding-bottom: 35px;
+  min-width: 0;
+}
+.valuation-window {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 26px;
+  margin-bottom: 20px;
+}
+.valuation-window-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: var(--green);
+  background: var(--accent-soft);
+  border-radius: 13px;
+  flex-shrink: 0;
+}
+.valuation-window h2 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  margin-top: 7px;
+}
+.valuation-window p {
+  font-size: 11px;
+  line-height: 1.8;
+  margin-top: 7px;
+  color: var(--muted);
+}
+.valuation-window small {
+  font-size: 10px;
+  color: var(--muted);
+  display: block;
+  margin-top: 7px;
+  line-height: 1.7;
+}
+.valuation-window > a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--green);
+  text-decoration: none;
+  font-size: 11px;
+}
+.valuation-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 25px;
+}
+.valuation-metrics article {
+  padding: 21px;
+}
+.valuation-metrics strong {
+  font-size: 29px;
+  font-weight: 600;
+  letter-spacing: -0.9px;
+  display: block;
+  color: var(--green);
+}
+.valuation-metrics span {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.8;
+  display: block;
+  margin-top: 5px;
+}
+.valuation-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+  gap: 22px;
+  overflow-x: auto;
+}
+.valuation-tabs > button {
+  padding: 14px 3px;
+  font-size: 12px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.valuation-tabs > button[aria-selected="true"] {
+  color: var(--green);
+  border-bottom-color: var(--green);
+  font-weight: 600;
+}
+.valuation-estimate-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(250px, 0.8fr);
+  gap: 22px;
+  margin-bottom: 23px;
+}
+.valuation-result {
+  padding: 27px;
+}
+.valuation-result > label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+.valuation-result select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  padding: 12px;
+  color: var(--ink);
+  font-size: 13px;
+  margin-top: 10px;
+}
+.valuation-result > .eyebrow {
+  font-size: 8px;
+}
+.valuation-result h2 {
+  font-size: 29px;
+  letter-spacing: -0.9px;
+  margin-top: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.valuation-result-caption {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.9;
+  margin-top: 12px;
+}
+.valuation-criteria {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 0;
+  margin-top: 12px;
+  border-block: 1px solid var(--line);
+}
+.valuation-criteria > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.valuation-criteria h3 {
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.valuation-criteria svg {
+  color: var(--green);
+}
+.valuation-result-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.valuation-explanation {
+  padding: 27px;
+  background: var(--accent-soft);
+}
+.valuation-explanation-icon {
+  display: flex;
+  color: var(--green);
+  margin-bottom: 22px;
+}
+.valuation-explanation h3 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  line-height: 1.35;
+  margin-bottom: 20px;
+}
+.valuation-explanation > p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.9;
+  margin-bottom: 15px;
+}
+.valuation-explanation > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding-top: 20px;
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--green);
+  font-size: 11px;
+  line-height: 1.9;
+}
+.valuation-explanation > div svg {
+  margin-top: 4px;
+}
+.valuation-audit {
+  overflow: hidden;
+}
+.valuation-audit-list {
+  padding: 0 24px 10px;
+}
+.valuation-audit-list > article {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(150px, 1fr) auto;
+  align-items: center;
+  column-gap: 17px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.valuation-audit-list strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.valuation-audit-list small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 5px;
+}
+.valuation-audit-list > article > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--green);
+  white-space: nowrap;
+}
+.valuation-audit-status {
+  font-size: 10px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.valuation-audit-status.eligible {
+  color: var(--green);
+}
+.valuation-audit-list details {
+  grid-column: 1/-1;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 12px;
+  line-height: 1.9;
+}
+.valuation-audit-list summary {
+  cursor: pointer;
+  color: var(--green);
+  width: fit-content;
+}
+.valuation-audit-list ul {
+  margin-bottom: 0;
+  padding-left: 18px;
+}
+.valuation-deal-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 20px;
+}
+.valuation-deal-toolbar .search-field {
+  flex: 1;
+  min-width: 210px;
+  width: auto;
+  margin: 0;
+}
+.valuation-deal-toolbar > select {
+  min-height: 41px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 11px;
+  padding: 10px;
+  max-width: 100%;
+}
+.valuation-outside {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--muted);
+  width: 100%;
+  margin-top: 1px;
+  cursor: pointer;
+  line-height: 1.8;
+}
+.valuation-outside input {
+  accent-color: var(--green);
+}
+.valuation-list-caption {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 20px 0;
+  line-height: 1.8;
+}
+.valuation-deal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.valuation-deal-card {
+  padding: 21px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.valuation-deal-card > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  margin-bottom: 23px;
+}
+.valuation-review {
+  font-size: 8px;
+  color: var(--muted);
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.valuation-review.conflict {
+  color: #946036;
+  background: #fcf5ea;
+  border-color: #efdfc6;
+}
+.valuation-review.reviewed {
+  color: var(--green);
+  background: var(--accent-soft);
+}
+.valuation-deal-card h3 {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.valuation-deal-card > p {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+  line-height: 1.8;
+}
+.valuation-deal-card > strong {
+  font-size: 24px;
+  letter-spacing: -0.8px;
+  font-weight: 600;
+  margin: 21px 0 8px;
+  color: var(--ink);
+}
+.valuation-deal-card > small {
+  font-size: 9px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.valuation-deal-card > p.valuation-deal-note {
+  font-size: 10px;
+  margin: 17px 0 23px;
+}
+.valuation-deal-card > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--green);
+  font-size: 10px;
+  padding: 15px 0 0;
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  text-align: left;
+}
+.deal-detail-summary {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  padding: 19px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+.deal-detail-summary strong {
+  display: block;
+  font-size: 26px;
+  color: var(--green);
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+.deal-detail-summary span {
+  font-size: 10px;
+  color: var(--muted);
+  display: block;
+  margin-top: 8px;
+}
+.deal-detail-summary p {
+  font-size: 12px;
+  margin-top: 13px;
+  line-height: 1.7;
+}
+.deal-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 0 20px;
+}
+.deal-detail-grid > div {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 13px;
+}
+.deal-detail-grid dt {
+  font-size: 10px;
+  color: var(--muted);
+}
+.deal-detail-grid dd {
+  font-size: 12px;
+  margin: 6px 0 0;
+  line-height: 1.8;
+}
+.deal-notes {
+  font-size: 12px;
+  line-height: 1.9;
+  margin-bottom: 25px;
+  color: var(--muted);
+}
+.deal-evidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.deal-evidence-list article {
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.deal-evidence-list .eyebrow {
+  font-size: 8px;
+}
+.deal-evidence-list p {
+  font-size: 11px;
+  line-height: 1.9;
+  margin: 10px 0;
+  color: var(--ink);
+}
+.deal-evidence-list small {
+  font-size: 9px;
+  line-height: 1.8;
+  color: var(--muted);
+  display: block;
+}
+.deal-evidence-list a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-size: 10px;
+  margin-top: 12px;
+  text-decoration: none;
+}
+.valuation-method {
+  padding: 32px;
+  max-width: 850px;
+  margin-inline: auto;
+}
+.valuation-method h2 {
+  font-size: 25px;
+  letter-spacing: -0.7px;
+  margin: 10px 0 23px;
+  font-weight: 600;
+}
+.valuation-method ol {
+  padding-left: 19px;
+  margin: 0;
+}
+.valuation-method li,
+.valuation-method > p {
+  font-size: 12px;
+  line-height: 2;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+.valuation-method strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.valuation-method > a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font-size: 11px;
+  line-height: 1.8;
+  margin: 25px 0;
+}
+.profile-valuation {
+  padding: 20px;
+  background: var(--soft);
+  width: 100%;
+  margin-bottom: 10px;
+}
+.profile-valuation .insights-heading {
+  margin-bottom: 15px;
+}
+.profile-valuation > strong {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.profile-valuation > p {
+  font-size: 11px;
+  line-height: 1.9;
+  color: var(--muted);
+  margin: 10px 0 16px;
+}
+.valuation-observation {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 15px;
+  margin-top: 20px;
+  font-size: 11px;
+  line-height: 1.8;
+  background: var(--soft);
+}
+.valuation-observation strong {
+  display: block;
+  margin: 6px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.valuation-observation button {
+  color: var(--green);
+  font-size: 10px;
+  margin-top: 9px;
+  padding: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+@media (max-width: 1100px) {
+  .valuation-deal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .valuation-estimate-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .valuation-window {
+    flex-wrap: wrap;
+  }
+  .valuation-window > a {
+    margin-left: 70px;
+  }
+  .valuation-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mobile-tabs > button {
+    font-size: 8px;
+    padding-inline: 0;
+    min-width: 0;
+  }
+  .valuation-window {
+    display: grid;
+    grid-template-columns: 39px minmax(0, 1fr);
+    padding: 20px;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .valuation-window-icon {
+    width: 39px;
+    height: 39px;
+    border-radius: 9px;
+  }
+  .valuation-window > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .valuation-window h2 {
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .valuation-window p {
+    font-size: 10px;
+  }
+  .valuation-window .eyebrow {
+    font-size: 7px;
+    letter-spacing: 1.3px;
+  }
+  .valuation-window > a {
+    grid-column: 2;
+    margin-left: 0;
+    font-size: 10px;
+  }
+  .valuation-metrics {
+    gap: 10px;
+  }
+  .valuation-metrics article {
+    padding: 18px;
+  }
+  .valuation-metrics strong {
+    font-size: 26px;
+  }
+  .valuation-tabs {
+    gap: 17px;
+  }
+  .valuation-tabs > button {
+    font-size: 11px;
+  }
+  .valuation-result,
+  .valuation-explanation {
+    padding: 22px;
+  }
+  .valuation-result h2 {
+    font-size: 26px;
+  }
+  .valuation-result select {
+    font-size: 12px;
+    padding: 11px 8px;
+  }
+  .valuation-audit-list {
+    padding-inline: 19px;
+  }
+  .valuation-audit-list > article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .valuation-audit-status {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .valuation-audit-list details {
+    margin-top: 0;
+  }
+  .valuation-audit .panel-heading {
+    padding: 21px;
+  }
+  .valuation-audit .panel-heading h2 {
+    font-size: 17px;
+  }
+  .valuation-deal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .valuation-deal-toolbar {
+    padding: 16px;
+  }
+  .valuation-deal-toolbar .search-field {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .valuation-deal-toolbar > select {
+    width: 100%;
+  }
+  .valuation-method {
+    padding: 23px;
+  }
+  .valuation-method h2 {
+    font-size: 23px;
+  }
+  .valuation-method > a {
+    font-size: 10px;
+  }
+  .deal-detail-grid {
+    gap: 13px;
+  }
+}

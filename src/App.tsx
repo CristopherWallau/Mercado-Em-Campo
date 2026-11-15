@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Download,
   ExternalLink,
+  FileSearch,
   Heart,
   LayoutDashboard,
   Menu,
@@ -61,6 +62,7 @@ import { Settings } from "./Settings";
 import { PlayerProfile } from "./PlayerProfile";
 import { Market } from "./Market";
 import { SquadInsights } from "./SquadInsights";
+import { Valuation } from "./Pricing";
 import type { Preferences } from "./Settings";
 import {
   Avatar,
@@ -78,6 +80,7 @@ type View =
   | "profile"
   | "exchange"
   | "market"
+  | "valuation"
   | "evaluations"
   | "news"
   | "settings";
@@ -148,6 +151,7 @@ export default function App() {
   const [warning, setWarning] = useState("");
   const [saveStatus, setSaveStatus] = useState("Salvo localmente");
   const [position, setPosition] = useState<Position | "">("");
+  const [valuationTarget, setValuationTarget] = useState<string | undefined>();
   const [preferences, setPreferences] = useState(loadPreferences);
   const [menuOpen, setMenuOpen] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
@@ -411,11 +415,16 @@ export default function App() {
   const nav: { id: View; label: string; icon: LucideIcon }[] = [
     { id: "overview", label: "Escalação", icon: LayoutDashboard },
     { id: "market", label: "Mercado", icon: ArrowLeftRight },
+    { id: "valuation", label: "Preços MC", icon: FileSearch },
     { id: "news", label: "Notícias", icon: Newspaper },
     { id: "evaluations", label: "Avaliações", icon: ClipboardList },
     { id: "settings", label: "Configurações", icon: Settings2 },
   ];
   const headings: Record<View, [string, string]> = {
+    valuation: [
+      "De onde vem o valor?",
+      "Negociações documentadas, comparáveis e espaço para a sua análise.",
+    ],
     overview: [
       "O próximo capítulo é seu.",
       "Monte o time, explore o mercado e dê voz à sua análise.",
@@ -727,6 +736,14 @@ export default function App() {
               starter={!!profileSlot}
               owned={state.squadIds.includes(profilePlayer.id)}
               reasons={eligibility(state, selectedSlot, profilePlayer)}
+              onResearch={() => {
+                setValuationTarget(
+                  profilePlayer.position === "CA"
+                    ? profilePlayer.id
+                    : undefined,
+                );
+                navigate("valuation");
+              }}
               onEvaluate={() =>
                 setModal({ type: "evaluation", player: profilePlayer })
               }
@@ -1262,6 +1279,15 @@ export default function App() {
               onSwap={(player) => setModal({ type: "swap", player })}
               onFavorite={favorite}
               onField={() => navigate("overview")}
+            />
+          )}
+          {view === "valuation" && (
+            <Valuation
+              initialTarget={valuationTarget}
+              onProfile={openProfile}
+              onEvaluate={(player, source) =>
+                setModal({ type: "evaluation", player, source })
+              }
             />
           )}
 

@@ -40,7 +40,9 @@ O banco das contas é criado em `.data/mercado.sqlite`. Essa pasta não vai para
 - Pódio que considera posição, saldo, titulares já escalados e limite de estrangeiros após a substituição.
 - Mercado com cards ou tabela, busca sem acento, filtros combináveis de posição, clube, país da base, idade e custo máximo; favoritos, viabilidade e ordenação por nota, idade, custo ou valor atribuído. Paginação de 12 atletas.
 - Comparação de até três jogadores entre diferentes buscas, com nota, idade, posição, custo, valor próprio e restrições no mesmo cenário. No celular, a tabela desliza horizontalmente.
+- **Preços MC**: pesquisa da última janela concluída cadastrada, 30 registros com fontes, condições da negociação, motivos de exclusão e exportação da base/análise. Piloto com dez centroavantes; oito pertencem ao catálogo e dois são alvos de pesquisa externos.
 - Caderno de avaliações com nota, valor próprio, responsável, argumento, data e fonte opcional.
+- O valor da equipe para atletas reais começa vazio, sem preencher automaticamente um preço fictício. A pesquisa pode abrir a avaliação já com a fonte da negociação.
 - Oito notícias oficiais dos quatro clubes com data, filtros, leitura de contexto, favoritos locais e ligação direta para avaliar um jogador usando a notícia como fonte.
 - Configurações com perfil, time do coração, temas claro/escuro, filtro inicial das notícias, senha, privacidade, ajuda e exportação.
 - Salvamento do cenário na conta local; convidados usam localStorage. Exportação e importação JSON com validação e confirmação.
@@ -80,9 +82,25 @@ Os scripts abaixo atualizam manualmente os recortes; não há sincronização pe
 node scripts/import-official.mjs
 node scripts/expand-official.mjs
 node scripts/import-news.mjs
+npm run data:research
+npm run data:check
 ```
 
 Antes de atualizar a base, confira a data de consulta e as posições usadas nos scripts. Esses importadores dependem do HTML das fontes e podem precisar de ajustes quando os sites mudarem. Na apresentação, a versão salva funciona sem depender da disponibilidade dos sites, exceto ao abrir uma matéria original.
+
+## Pesquisa de preços por janela
+
+O recorte inicial é a **segunda janela brasileira da Série A de 2026**, encerrada em 11/09. O [calendário da CBF](https://www.cbf.com.br/a-cbf/drt/janela-de-transferencia) informa início nacional em 09/07; a abertura internacional foi em 20/07. A interface identifica as datas e consulta as janelas cadastradas no horário de Brasília. Uma janela em andamento nunca é tratada como concluída.
+
+`scripts/research-seed.mjs` contém a curadoria, regenerada em `src/content/transfer-research.json` com `npm run data:research`. `npm run data:check` valida a estrutura e confere que o snapshot corresponde à curadoria. Não há coleta automática. Para avançar de janela, cadastre datas verificadas, mantenha os registros anteriores com seus IDs e acrescente fontes e negociações do novo recorte. Se uma janela nova estiver vazia, o motor não usa a anterior silenciosamente. Há aviso quando a data de análise ultrapassa o calendário cadastrado.
+
+**Situação desta primeira coleta:** 28 registros associados ao recorte e dois casos anteriores mantidos para auditoria. Inclui negócios incompletos, um negócio desfeito e outras posições. **Não são 30 comparáveis válidos. Nenhum centroavante atende ainda a todos os critérios; a base publicada não gera uma faixa monetária.** Isso é exibido como “Ainda sem estimativa”, sem usar custos fictícios como substitutos.
+
+O método `comparaveis-ca-v1` só calcula mínimo, mediana e máximo quando há pelo menos três compras independentes de centroavantes, com destino à Série A, diferença de idade de até quatro anos, 100% dos direitos adquiridos, taxa fixa isolada e equivalente em reais documentado na fonte. Não usa notas de demonstração, orçamento, percentuais de direitos extrapolados, salários ou rumores. Não divulgado permanece `null`; taxa zero é registrada separadamente. Bônus e totais contábeis não entram na parcela fixa.
+
+Os números pesquisados são identificados como noticiados ou provenientes de documento oficial; conferir uma fonte não confirma todos os campos da transação. Fontes sem data de publicação não sustentam o cálculo na análise por data. O próprio jogador não é comparável de si mesmo. Contrato restante e desempenho pré-transferência ainda precisam ser pesquisados: não há coeficientes inventados para esses dados ausentes. A faixa, quando houver amostra suficiente, será uma referência exploratória, não um intervalo de confiança ou um modelo validado de previsão. Os custos simulados do campo continuam separados.
+
+Exemplo de conciliação: a [apresentação de Freitas no ge](https://ge.globo.com/futebol/times/flamengo/noticia/2026/09/04/freitas-celebra-chegada-ao-flamengo-e-promete-intensidade-nao-tem-uma-bola-perdida.ghtml) apresenta versões divergentes de valores; o [relatório oficial do Flamengo, nota 7](https://storage.googleapis.com/crf-strapi-media-prd/Relatorio_de_Transparencia_e_Demonstracoes_Financeiras_3_Tri_2026_d4fa815359/Relatorio_de_Transparencia_e_Demonstracoes_Financeiras_3_Tri_2026_d4fa815359.pdf#page=42) soma outras despesas à contratação. O app preserva ambas as fontes e exclui esse negócio do cálculo. Também mantém o empréstimo de Gabriel Pereira fora da amostra e não converte o valor não divulgado de Sanabria em zero.
 
 ## Roteiro de apresentação
 
@@ -128,6 +146,9 @@ src/PlayerProfile.tsx # Perfil do atleta e ações de troca, avaliação e banco
 src/Market.tsx        # Busca, filtros, cards/tabela, paginação e comparação
 src/SquadInsights.tsx # Profundidade do elenco e destaques
 src/modern.css        # Interface clara e componentes do mercado
+src/Pricing.tsx       # Pesquisa de preços, fontes, auditoria e exportação
+src/valuation.ts      # Seleção da janela, critérios, faixas e validação da base
+src/valuation.css     # Interface da pesquisa de preços
 src/data.ts           # Catálogo, base fictícia preservada e clubes
 src/formations.ts     # Coordenadas e compatibilidade de posições
 src/domain.ts         # Regras, simulação e validação/migração JSON

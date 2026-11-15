@@ -8,7 +8,9 @@
     "start": "node server/app.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --experimental-strip-types --test tests/domain.test.ts tests/server.test.mjs",
+    "test": "node --experimental-strip-types --test tests/domain.test.ts tests/server.test.mjs tests/valuation.test.ts",
+    "data:research": "node scripts/build-research.mjs",
+    "data:check": "node scripts/build-research.mjs --check",
     "test:e2e": "playwright test"
   },
   "dependencies": {

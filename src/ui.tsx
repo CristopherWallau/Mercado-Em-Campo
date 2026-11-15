@@ -205,7 +205,10 @@ export function EvaluationForm({
             max="10000"
             step="0.01"
             required
-            defaultValue={evaluation?.marketValue ?? player.baseValue}
+            defaultValue={
+              evaluation?.marketValue ?? (player.real ? "" : player.baseValue)
+            }
+            placeholder="Valor definido pela sua equipe"
           />
         </label>
       </div>
