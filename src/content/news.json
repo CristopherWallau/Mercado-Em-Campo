@@ -1,0 +1,80 @@
+[
+  {
+    "id": "inter-trabalho",
+    "clubId": "inter",
+    "category": "Futebol brasileiro",
+    "date": "2026-11-13",
+    "title": "Inter mantém a preparação durante a Data Fifa",
+    "summary": "O clube relata a rotina de trabalho no CT durante a pausa no calendário. O contexto de preparação pode ajudar a acompanhar o elenco.",
+    "url": "https://www.internacional.com.br/noticias/masculino/data-fifa-de-trabalho-intenso-no-ct",
+    "playerId": "inter-alan-patrick",
+    "publisher": "Sport Club Internacional",
+    "checkedAt": "2026-11-15",
+    "photo": "/news/inter-trabalho.jpg"
+  },
+  {
+    "id": "inter-vasco",
+    "clubId": "inter",
+    "category": "Futebol brasileiro",
+    "date": "2026-11-12",
+    "title": "Colorado trabalha de olho no confronto com o Vasco",
+    "summary": "A equipe segue a preparação para o próximo compromisso. Consulte o relato oficial para acompanhar os detalhes dos treinamentos.",
+    "url": "https://www.internacional.com.br/noticias/masculino/equipe-se-prepara-para-duelo-com-o-vasco",
+    "playerId": "inter-alerrandro",
+    "publisher": "Sport Club Internacional",
+    "checkedAt": "2026-11-15",
+    "photo": "/news/inter-vasco.jpg"
+  },
+  {
+    "id": "gremio-villasanti",
+    "clubId": "gremio",
+    "category": "Futebol brasileiro",
+    "date": "2026-08-05",
+    "title": "Villasanti fala sobre o compromisso com o Grêmio",
+    "summary": "O meio-campista comentou sua relação com o clube em declaração divulgada pelo Tricolor. A matéria integra o arquivo de notícias selecionadas.",
+    "url": "https://gremio.net/noticias/detalhes/30653/villasanti--a-camisa-do-gremio-esta-acima-de-tudo",
+    "playerId": "gremio-villasanti",
+    "publisher": "Grêmio FBPA",
+    "checkedAt": "2026-11-15",
+    "photo": "/news/gremio-villasanti.jpg"
+  },
+  {
+    "id": "gremio-marlon",
+    "clubId": "gremio",
+    "category": "Futebol brasileiro",
+    "date": "2026-07-30",
+    "title": "Marlon comenta seu retorno ao futebol",
+    "summary": "O lateral falou sobre a recuperação e a volta às atividades em entrevista publicada pelo clube.",
+    "url": "https://gremio.net/noticias/detalhes/30643/marlon--voltei-a-fazer-o-que-amo",
+    "playerId": "gremio-marlon",
+    "publisher": "Grêmio FBPA",
+    "checkedAt": "2026-11-15",
+    "photo": "/news/gremio-marlon.jpg"
+  },
+  {
+    "id": "inter-alerrandro",
+    "clubId": "inter",
+    "category": "Transferências",
+    "date": "2026-02-02",
+    "title": "Alerrandro recebe a camisa 9 em apresentação no Inter",
+    "summary": "O atacante foi apresentado no Beira-Rio e concedeu entrevista sobre sua chegada. Uma referência histórica para contextualizar a trajetória do jogador.",
+    "url": "https://internacional.com.br/noticias/masculino/alerrandro-e-apresentado-e-recebe-a-camisa-9",
+    "playerId": "inter-alerrandro",
+    "publisher": "Sport Club Internacional",
+    "checkedAt": "2026-11-15",
+    "photo": "/news/inter-alerrandro.jpg"
+  },
+  {
+    "id": "gremio-carlos",
+    "clubId": "gremio",
+    "category": "Transferências",
+    "date": "2025-07-23",
+    "title": "Grêmio oficializa a chegada de Carlos Vinícius",
+    "summary": "O anúncio oficial registra a contratação do centroavante. Esta notícia é de julho de 2025 e aparece como referência histórica, não como negociação atual.",
+    "url": "https://gremio.net/noticias/detalhes/29131/carlos-vinicius-e-o-novo-reforco-do-gremio",
+    "playerId": "gremio-carlos-vinicius",
+    "publisher": "Grêmio FBPA",
+    "checkedAt": "2026-11-15",
+    "photo": "/news/gremio-carlos.jpg"
+  }
+]

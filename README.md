@@ -1,0 +1,134 @@
+# Mercado em Campo
+
+App web responsivo de análise de elenco, recomendações de substituição e avaliações próprias. A versão 0.2 implementa os fluxos do [Figma](https://www.figma.com/design/ap9HrNpW4XeXNTPdUwNoVW/Sem-t%C3%ADtulo?node-id=0-1) e dos esboços: entrada, cadastro com time do coração, escalação, formações, reservas, notícias e configurações.
+
+**A base contém 36 jogadores reais de Internacional e Grêmio, consultados em 15/11/2026. Notas iniciais, atributos financeiros e orçamento são hipóteses de simulação.** O app não trata esses números como cotações, preços de venda ou orçamento real dos clubes.
+
+## Rodar localmente
+
+Requisitos: Node.js 24 e npm. O servidor usa o SQLite nativo do Node.
+
+```bash
+npm ci
+npm run dev
+```
+
+Abra http://127.0.0.1:5173. O comando inicia a interface Vite e a API local na porta 5174. Não é necessário configurar serviços externos ou credenciais.
+
+Para acessar no celular conectado à mesma rede:
+
+```bash
+npm run dev -- --host 0.0.0.0
+```
+
+Abra `http://IP-DO-COMPUTADOR:5173` no celular. A conta fica no servidor do computador; no modo convidado, cada navegador tem sua própria simulação.
+
+O banco das contas é criado em `.data/mercado.sqlite`. Essa pasta não vai para o Git. Faça cópia da pasta para preservar contas ao mover o projeto.
+
+## Fluxos implementados
+
+- Cadastro por e-mail e senha, nome, telefone opcional e time do coração (Inter ou Grêmio).
+- Login, lembrança de sessão, saída, edição de perfil e troca de senha. Senhas são derivadas com scrypt e salt; a sessão usa cookie HttpOnly e SameSite, com token aleatório armazenado como hash no banco.
+- Entrada como convidado, sem informar dados pessoais.
+- Campo vetorial proporcional com limites, linhas de área, círculo central, arcos, marcas e gols. Fotos oficiais disponíveis para os 19 atletas do Inter; os demais têm iniciais como fallback.
+- Formações 4–3–3, 4–5–1, 4–2–3–1 e 4–4–2, com posições calculadas para cada desenho.
+- Preservação dos titulares compatíveis ao mudar a formação. As posições restantes usam o banco; se não houver alternativa viável, a vaga permanece aberta.
+- Remanejamento entre posições compatíveis, envio ao banco, limpeza e preenchimento do time.
+- Reservas com custo zero e contratação simulada de jogadores de fora do elenco. Um atleta substituído permanece no elenco, disponível no banco.
+- Pódio que considera posição, saldo, titulares já escalados e limite de estrangeiros após a substituição.
+- Mercado com busca sem acento, filtros de posição e viabilidade, favoritos e avaliação de qualquer atleta da base selecionada.
+- Caderno de avaliações com nota, valor próprio, responsável, argumento, data e fonte opcional.
+- Seis notícias oficiais com data, filtros, leitura de contexto, favoritos locais e ligação direta para avaliar um jogador usando a notícia como fonte.
+- Configurações com perfil, time do coração, temas claro/escuro, filtro inicial das notícias, senha, privacidade, ajuda e exportação.
+- Salvamento do cenário na conta local; convidados usam localStorage. Exportação e importação JSON com validação e confirmação.
+
+O time do coração personaliza o feed. O **elenco em análise** pode ser alterado independentemente, com confirmação antes de iniciar outro time. As avaliações e favoritos são mantidos ao trocar o clube analisado; a escalação, o saldo e o histórico de trocas são reiniciados.
+
+## Regras de recomendação
+
+| Conceito                             | Comportamento                                                                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Nota inicial                         | Hipótese editorial de demonstração, sem estatística de desempenho real.                                                               |
+| Nota com avaliação                   | 55% da nota inicial + 45% da nota da equipe.                                                                                          |
+| Ordem                                | Opções viáveis primeiro, por nota decrescente. No empate, preferência ao titular; entre alternativas, menor custo.                    |
+| Nosso valor                          | Opinião registrada; altera o valor atribuído ao time, sem mudar o custo de contratação.                                               |
+| Custo de contratação                 | Hipótese didática independente. É descontada do saldo ao confirmar.                                                                   |
+| Titular ou reserva do próprio elenco | Custo zero. Uma troca interna não reduz o orçamento.                                                                                  |
+| Jogador substituído                  | Vai para o banco. Não existe receita automática de venda.                                                                             |
+| Posições                             | Mesma posição, com intercâmbio entre meias e volantes nos espaços centrais. A compatibilidade é uma regra tática do protótipo.        |
+| Estrangeiros                         | Limite configurável para os 11 escalados, com país de referência Brasil. Considera a saída do titular antes da entrada do substituto. |
+| Manter o titular                     | Recomendado quando nenhuma alternativa viável tem nota superior.                                                                      |
+
+As posições específicas (LD, LE, VOL etc.) organizam a simulação; os clubes podem usar categorias mais amplas. No Inter, o país foi inferido do local de nascimento publicado no perfil. Dupla nacionalidade e elegibilidade de competição não foram verificadas. O Grêmio informa a nacionalidade nos seus perfis. O limite não representa um regulamento oficial.
+
+## Fontes e imagens
+
+- [Elenco oficial do Internacional](https://www.internacional.com.br/equipes/masculino).
+- [Elenco oficial do Grêmio](https://gremio.net/futebol/).
+- Cada registro em `src/content/official-players.json` inclui seu perfil oficial e a data de consulta. Idades correspondem à data dessa base.
+- Cada notícia em `src/content/news.json` tem fonte, data original, resumo próprio e jogador associado. Matérias antigas são apresentadas com suas datas, sem indicação falsa de atualidade.
+- Fotografias: divulgação dos clubes. Elementos de interface de referência: arquivo Figma fornecido pela equipe. As imagens são locais; não há URLs temporárias do Figma na execução.
+
+Os scripts abaixo atualizam manualmente os recortes; não há sincronização periódica ou scraping em segundo plano:
+
+```bash
+node scripts/import-official.mjs
+node scripts/import-news.mjs
+```
+
+Antes de atualizar a base, confira a data de consulta e as posições usadas nos scripts. Esses importadores dependem do HTML das fontes e podem precisar de ajustes quando os sites mudarem. Na apresentação, a versão salva funciona sem depender da disponibilidade dos sites, exceto ao abrir uma matéria original.
+
+## Roteiro de apresentação
+
+1. Crie uma conta ou entre como convidado, escolhendo Inter ou Grêmio.
+2. Mostre o campo e altere a formação. Selecione um atleta para ver o pódio.
+3. No Inter, selecione Alerrandro. Com limite de três estrangeiros, Sanabria aparece bloqueado; com quatro, ele se torna uma alternativa do próprio banco, sem custo.
+4. Confirme uma troca interna e mostre o antigo titular no banco. Envie um atleta ao banco e preencha a vaga novamente.
+5. Abra Notícias, escolha uma matéria e use a ação de avaliação para preencher a fonte. Registre uma nota, um valor e uma justificativa.
+6. Abra Configurações, altere o time do coração e observe a personalização do feed. Troque o tema se desejar.
+7. Exporte o cenário e mostre a recuperação das alterações após recarregar ou entrar novamente na conta.
+
+## Verificação
+
+```bash
+npm test
+npm run test:e2e
+npm run build
+```
+
+Os testes de domínio e servidor verificam orçamento, países, titulares e reservas, formações, vagas abertas, remanejamento, migração de cenário, importação e autenticação. Os testes do Playwright usam Google Chrome instalado e cobrem desktop e celular, inclusive largura de 320 px.
+
+Os testes de servidor usam bancos temporários em `.tmp/`. Os testes de navegador criam contas de teste com endereço `@example.com` no servidor local ativo.
+
+Para servir o build localmente:
+
+```bash
+npm run build
+npm start
+```
+
+Abra http://127.0.0.1:5174. `npm run preview` serve apenas a interface; use `npm start` para testar também as contas no build. Em uma futura publicação HTTPS, configure `NODE_ENV=production`, `APP_ORIGIN` com a origem pública e o ambiente de hospedagem apropriado.
+
+## Organização
+
+```text
+src/App.tsx           # Workspace, escalação, mercado e avaliações
+src/auth.tsx          # Entrada, cadastro, convidado e cliente da API
+src/News.tsx          # Feed, filtros, favoritos e contexto
+src/Settings.tsx      # Conta, preferências, senha e privacidade
+src/ui.tsx            # Elementos compartilhados e formulário de avaliação
+src/data.ts           # Catálogo, base fictícia preservada e clubes
+src/formations.ts     # Coordenadas e compatibilidade de posições
+src/domain.ts         # Regras, simulação e validação/migração JSON
+src/content/          # Recortes verificados de atletas e notícias
+server/app.mjs        # API, autenticação, SQLite e servidor do build
+scripts/              # Inicialização e importação manual das fontes
+public/               # Fotos, imagens de notícias e assets locais do Figma
+tests/                # Domínio, servidor e testes no Chrome
+```
+
+## Limites desta etapa
+
+As contas são locais, sem OAuth ou recuperação por e-mail. A verificação do e-mail, colaboração simultânea de equipes, revisão histórica das avaliações, coleta automática de notícias, dados reais de desempenho e estimativa confiável de custos são etapas futuras. O sistema não realiza negociações nem utiliza valores do Transfermarkt.
+
+As simulações da primeira versão continuam no armazenamento original do navegador. Quando encontradas, o menu oferece **Recuperar versão anterior**, com confirmação antes de substituir o cenário atual. Arquivos JSON da versão 1 também são migrados na importação.
