@@ -105,6 +105,35 @@ test("cadastro, sessão, perfil, cenário, senha e logout com isolamento", async
     null,
   );
 });
+
+test("novos clubes podem ser escolhidos no cadastro e no perfil", async () => {
+  const signup = await request("/auth/register", "POST", {
+    email: "novo-clube@exemplo.com",
+    password: "senha-teste-123",
+    name: "Torcedor",
+    favoriteClub: "palmeiras",
+  });
+  assert.equal(signup.res.status, 200);
+  assert.equal(signup.data.user.favoriteClub, "palmeiras");
+  const changed = await request(
+    "/profile",
+    "PATCH",
+    { name: "Torcedor", favoriteClub: "flamengo" },
+    signup.cookie,
+  );
+  assert.equal(changed.res.status, 200);
+  assert.equal(changed.data.user.favoriteClub, "flamengo");
+  const state = initialState("flamengo");
+  assert.equal(
+    (await request("/scenario", "PUT", state, signup.cookie)).res.status,
+    200,
+  );
+  assert.equal(
+    (await request("/auth/me", "GET", null, signup.cookie)).data.scenario
+      .clubId,
+    "flamengo",
+  );
+});
 test("valida cadastro e protege rotas sem sessão", async () => {
   assert.equal(
     (await request("/profile", "PATCH", { name: "X", favoriteClub: "inter" }))

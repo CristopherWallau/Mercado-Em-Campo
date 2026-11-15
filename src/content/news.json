@@ -26,6 +26,19 @@
     "photo": "/news/inter-vasco.jpg"
   },
   {
+    "id": "flamengo-pedro",
+    "clubId": "flamengo",
+    "category": "Futebol brasileiro",
+    "date": "2026-11-04",
+    "title": "Pedro marca duas vezes em vitória do Flamengo sobre o Grêmio",
+    "summary": "O clube registrou a vitória por 3 a 1 no Maracanã, com dois gols de Pedro e um de Samuel Lino. Consulte o relato oficial para embasar sua avaliação.",
+    "url": "https://www.flamengo.com.br/noticias/futebol/flamengo-vence-o-gremio-no-maracana-e-amplia-vantagem-na-lideranca-do-brasileirao",
+    "playerId": "flamengo-pedro",
+    "publisher": "Clube de Regatas do Flamengo",
+    "checkedAt": "2026-11-15",
+    "photo": "/news/flamengo-pedro.jpg"
+  },
+  {
     "id": "gremio-villasanti",
     "clubId": "gremio",
     "category": "Futebol brasileiro",
@@ -63,6 +76,19 @@
     "publisher": "Sport Club Internacional",
     "checkedAt": "2026-11-15",
     "photo": "/news/inter-alerrandro.jpg"
+  },
+  {
+    "id": "palmeiras-roque",
+    "clubId": "palmeiras",
+    "category": "Futebol brasileiro",
+    "date": "2026-01-29",
+    "title": "Vitor Roque comenta seu primeiro gol na temporada",
+    "summary": "Em janeiro, o atacante falou sobre confiança e preparação após marcar contra o Atlético-MG. Relato histórico para contextualizar sua análise do jogador.",
+    "url": "https://www.palmeiras.com.br/noticias/palmeiras-se-reapresenta-e-vitor-roque-comenta-primeiro-gol-na-temporada/",
+    "playerId": "palmeiras-vitor-roque",
+    "publisher": "Sociedade Esportiva Palmeiras",
+    "checkedAt": "2026-11-15",
+    "photo": "/news/palmeiras-roque.jpg"
   },
   {
     "id": "gremio-carlos",

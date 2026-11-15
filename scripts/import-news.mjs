@@ -2,6 +2,28 @@ import { load } from "cheerio";
 import { mkdir, writeFile } from "node:fs/promises";
 const articles = [
   {
+    id: "palmeiras-roque",
+    clubId: "palmeiras",
+    category: "Futebol brasileiro",
+    date: "2026-01-29",
+    title: "Vitor Roque comenta seu primeiro gol na temporada",
+    summary:
+      "Em janeiro, o atacante falou sobre confiança e preparação após marcar contra o Atlético-MG. Relato histórico para contextualizar sua análise do jogador.",
+    url: "https://www.palmeiras.com.br/noticias/palmeiras-se-reapresenta-e-vitor-roque-comenta-primeiro-gol-na-temporada/",
+    playerId: "palmeiras-vitor-roque",
+  },
+  {
+    id: "flamengo-pedro",
+    clubId: "flamengo",
+    category: "Futebol brasileiro",
+    date: "2026-11-04",
+    title: "Pedro marca duas vezes em vitória do Flamengo sobre o Grêmio",
+    summary:
+      "O clube registrou a vitória por 3 a 1 no Maracanã, com dois gols de Pedro e um de Samuel Lino. Consulte o relato oficial para embasar sua avaliação.",
+    url: "https://www.flamengo.com.br/noticias/futebol/flamengo-vence-o-gremio-no-maracana-e-amplia-vantagem-na-lideranca-do-brasileirao",
+    playerId: "flamengo-pedro",
+  },
+  {
     id: "inter-trabalho",
     clubId: "inter",
     category: "Futebol brasileiro",
@@ -76,8 +98,12 @@ for (const article of articles) {
   if (!response.ok) throw Error(`${response.status} ${article.url}`);
   const $ = load(await response.text());
   const image = $('meta[property="og:image"]').attr("content");
-  article.publisher =
-    article.clubId === "inter" ? "Sport Club Internacional" : "Grêmio FBPA";
+  article.publisher = {
+    inter: "Sport Club Internacional",
+    gremio: "Grêmio FBPA",
+    palmeiras: "Sociedade Esportiva Palmeiras",
+    flamengo: "Clube de Regatas do Flamengo",
+  }[article.clubId];
   article.checkedAt = "2026-11-15";
   article.photo = null;
   if (image) {
@@ -99,6 +125,10 @@ for (const article of articles) {
 }
 await writeFile(
   "src/content/news.json",
-  JSON.stringify(articles, null, 2) + "\n",
+  JSON.stringify(
+    articles.sort((a, b) => b.date.localeCompare(a.date)),
+    null,
+    2,
+  ) + "\n",
 );
 console.log(`Importadas ${articles.length} notícias com fonte e data.`);

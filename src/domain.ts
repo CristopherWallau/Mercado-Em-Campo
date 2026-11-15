@@ -101,6 +101,7 @@ export const eligibility = (
     ? findPlayer(state.lineup[slotId])
     : null;
   const reasons: string[] = [];
+  if (candidate.country === "--") reasons.push("País não confirmado na fonte");
   if (!compatible(candidate, slot)) reasons.push("Posição incompatível");
   if (Object.values(state.lineup).includes(candidate.id))
     reasons.push("Já está escalado");

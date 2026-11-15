@@ -2,7 +2,7 @@
 
 App web responsivo de análise de elenco, recomendações de substituição e avaliações próprias. A versão 0.2 implementa os fluxos do [Figma](https://www.figma.com/design/ap9HrNpW4XeXNTPdUwNoVW/Sem-t%C3%ADtulo?node-id=0-1) e dos esboços: entrada, cadastro com time do coração, escalação, formações, reservas, notícias e configurações.
 
-**A base contém 36 jogadores reais de Internacional e Grêmio, consultados em 15/11/2026. Notas iniciais, atributos financeiros e orçamento são hipóteses de simulação.** O app não trata esses números como cotações, preços de venda ou orçamento real dos clubes.
+**A base contém 88 jogadores reais de Internacional, Grêmio, Palmeiras e Flamengo, consultados em 15/11/2026. Notas iniciais, atributos financeiros e orçamento são hipóteses de simulação.** O app não trata esses números como cotações, preços de venda ou orçamento real dos clubes.
 
 ## Rodar localmente
 
@@ -27,18 +27,21 @@ O banco das contas é criado em `.data/mercado.sqlite`. Essa pasta não vai para
 
 ## Fluxos implementados
 
-- Cadastro por e-mail e senha, nome, telefone opcional e time do coração (Inter ou Grêmio).
+- Cadastro por e-mail e senha, nome, telefone opcional e time do coração (Inter, Grêmio, Palmeiras ou Flamengo).
 - Login, lembrança de sessão, saída, edição de perfil e troca de senha. Senhas são derivadas com scrypt e salt; a sessão usa cookie HttpOnly e SameSite, com token aleatório armazenado como hash no banco.
 - Entrada como convidado, sem informar dados pessoais.
-- Campo vetorial proporcional com limites, linhas de área, círculo central, arcos, marcas e gols. Fotos oficiais disponíveis para os 19 atletas do Inter; os demais têm iniciais como fallback.
+- Interface clara e minimalista, com navegação lateral branca e verde como destaque. Campo vetorial proporcional e painel de profundidade do elenco, reservas e destaques. Fotos oficiais disponíveis nos perfis; quando ausentes, aparecem as iniciais.
+- Ao tocar no atleta, abre primeiro o perfil. **Trocar jogador**, no fim do perfil, abre a página de substituição. Confirmar a troca retorna imediatamente ao campo atualizado.
+- **Voltar para a escalação** e a navegação **Escalação** sempre abrem o campo, inclusive quando a página já estava na área de escalação.
 - Formações 4–3–3, 4–5–1, 4–2–3–1 e 4–4–2, com posições calculadas para cada desenho.
 - Preservação dos titulares compatíveis ao mudar a formação. As posições restantes usam o banco; se não houver alternativa viável, a vaga permanece aberta.
 - Remanejamento entre posições compatíveis, envio ao banco, limpeza e preenchimento do time.
 - Reservas com custo zero e contratação simulada de jogadores de fora do elenco. Um atleta substituído permanece no elenco, disponível no banco.
 - Pódio que considera posição, saldo, titulares já escalados e limite de estrangeiros após a substituição.
-- Mercado com busca sem acento, filtros de posição e viabilidade, favoritos e avaliação de qualquer atleta da base selecionada.
+- Mercado com cards ou tabela, busca sem acento, filtros combináveis de posição, clube, país da base, idade e custo máximo; favoritos, viabilidade e ordenação por nota, idade, custo ou valor atribuído. Paginação de 12 atletas.
+- Comparação de até três jogadores entre diferentes buscas, com nota, idade, posição, custo, valor próprio e restrições no mesmo cenário. No celular, a tabela desliza horizontalmente.
 - Caderno de avaliações com nota, valor próprio, responsável, argumento, data e fonte opcional.
-- Seis notícias oficiais com data, filtros, leitura de contexto, favoritos locais e ligação direta para avaliar um jogador usando a notícia como fonte.
+- Oito notícias oficiais dos quatro clubes com data, filtros, leitura de contexto, favoritos locais e ligação direta para avaliar um jogador usando a notícia como fonte.
 - Configurações com perfil, time do coração, temas claro/escuro, filtro inicial das notícias, senha, privacidade, ajuda e exportação.
 - Salvamento do cenário na conta local; convidados usam localStorage. Exportação e importação JSON com validação e confirmação.
 
@@ -59,12 +62,14 @@ O time do coração personaliza o feed. O **elenco em análise** pode ser altera
 | Estrangeiros                         | Limite configurável para os 11 escalados, com país de referência Brasil. Considera a saída do titular antes da entrada do substituto. |
 | Manter o titular                     | Recomendado quando nenhuma alternativa viável tem nota superior.                                                                      |
 
-As posições específicas (LD, LE, VOL etc.) organizam a simulação; os clubes podem usar categorias mais amplas. No Inter, o país foi inferido do local de nascimento publicado no perfil. Dupla nacionalidade e elegibilidade de competição não foram verificadas. O Grêmio informa a nacionalidade nos seus perfis. O limite não representa um regulamento oficial.
+As posições específicas (LD, LE, VOL etc.) organizam a simulação; os clubes podem usar categorias mais amplas. No Inter, Palmeiras e Flamengo, o país foi inferido do local de nascimento publicado no perfil. Isso pode divergir da nacionalidade esportiva (por exemplo, Andreas Pereira e Jorginho). Dupla nacionalidade e elegibilidade de competição não foram verificadas. O Grêmio informa a nacionalidade nos seus perfis. O limite não representa um regulamento oficial. Quando a fonte não confirma o país, o atleta pode ser analisado e avaliado, mas sua contratação fica bloqueada na simulação.
 
 ## Fontes e imagens
 
 - [Elenco oficial do Internacional](https://www.internacional.com.br/equipes/masculino).
 - [Elenco oficial do Grêmio](https://gremio.net/futebol/).
+- [Elenco oficial do Palmeiras](https://www.palmeiras.com.br/elenco/).
+- [Elenco oficial do Flamengo](https://www.flamengo.com.br/futebol/elenco).
 - Cada registro em `src/content/official-players.json` inclui seu perfil oficial e a data de consulta. Idades correspondem à data dessa base.
 - Cada notícia em `src/content/news.json` tem fonte, data original, resumo próprio e jogador associado. Matérias antigas são apresentadas com suas datas, sem indicação falsa de atualidade.
 - Fotografias: divulgação dos clubes. Elementos de interface de referência: arquivo Figma fornecido pela equipe. As imagens são locais; não há URLs temporárias do Figma na execução.
@@ -73,6 +78,7 @@ Os scripts abaixo atualizam manualmente os recortes; não há sincronização pe
 
 ```bash
 node scripts/import-official.mjs
+node scripts/expand-official.mjs
 node scripts/import-news.mjs
 ```
 
@@ -80,13 +86,14 @@ Antes de atualizar a base, confira a data de consulta e as posições usadas nos
 
 ## Roteiro de apresentação
 
-1. Crie uma conta ou entre como convidado, escolhendo Inter ou Grêmio.
-2. Mostre o campo e altere a formação. Selecione um atleta para ver o pódio.
+1. Crie uma conta escolhendo um dos quatro clubes, ou entre como convidado para analisar o Inter. O seletor permite mudar o elenco depois.
+2. Mostre o campo e altere a formação. Selecione um atleta para abrir seu perfil; use **Trocar jogador** para ver o pódio. Confirme uma substituição para retornar ao campo atualizado.
 3. No Inter, selecione Alerrandro. Com limite de três estrangeiros, Sanabria aparece bloqueado; com quatro, ele se torna uma alternativa do próprio banco, sem custo.
 4. Confirme uma troca interna e mostre o antigo titular no banco. Envie um atleta ao banco e preencha a vaga novamente.
 5. Abra Notícias, escolha uma matéria e use a ação de avaliação para preencher a fonte. Registre uma nota, um valor e uma justificativa.
 6. Abra Configurações, altere o time do coração e observe a personalização do feed. Troque o tema se desejar.
 7. Exporte o cenário e mostre a recuperação das alterações após recarregar ou entrar novamente na conta.
+8. Abra o mercado, combine filtros e selecione dois ou três jogadores para comparar. A nota de demonstração e o custo simulado permanecem identificados.
 
 ## Verificação
 
@@ -117,6 +124,10 @@ src/auth.tsx          # Entrada, cadastro, convidado e cliente da API
 src/News.tsx          # Feed, filtros, favoritos e contexto
 src/Settings.tsx      # Conta, preferências, senha e privacidade
 src/ui.tsx            # Elementos compartilhados e formulário de avaliação
+src/PlayerProfile.tsx # Perfil do atleta e ações de troca, avaliação e banco
+src/Market.tsx        # Busca, filtros, cards/tabela, paginação e comparação
+src/SquadInsights.tsx # Profundidade do elenco e destaques
+src/modern.css        # Interface clara e componentes do mercado
 src/data.ts           # Catálogo, base fictícia preservada e clubes
 src/formations.ts     # Coordenadas e compatibilidade de posições
 src/domain.ts         # Regras, simulação e validação/migração JSON

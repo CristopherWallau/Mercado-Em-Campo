@@ -13,10 +13,11 @@ import { readFile, stat } from "node:fs/promises";
 import { dirname, resolve, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseState } from "../src/domain.ts";
+import { clubs } from "../src/data.ts";
 
 const scrypt = promisify(scryptCallback);
 const digest = (value) => createHash("sha256").update(value).digest("hex");
-const allowedClubs = ["inter", "gremio"];
+const allowedClubs = clubs.filter((c) => c.id !== "demo").map((c) => c.id);
 const publicUser = (row) => ({
   id: row.id,
   name: row.name,

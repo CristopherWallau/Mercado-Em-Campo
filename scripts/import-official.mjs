@@ -1,5 +1,5 @@
 import { load } from "cheerio";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const checkedAt = "2026-11-15";
 const norm = (s) =>
@@ -72,7 +72,10 @@ const get = async (url) => {
   if (!r.ok) throw Error(`${r.status} ${url}`);
   return r;
 };
-const result = [];
+const previous = JSON.parse(
+  await readFile("src/content/official-players.json", "utf8"),
+);
+const result = previous.filter((p) => !["inter", "gremio"].includes(p.clubId));
 for (const [clubId, entries] of Object.entries(selections)) {
   const base =
     clubId === "inter"

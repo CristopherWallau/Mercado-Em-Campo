@@ -21,6 +21,8 @@ export type Player = {
   checkedAt?: string;
   photo?: string | null;
   birthDate?: string | null;
+  height?: number | null;
+  countryBasis?: string;
 };
 
 const makePlayer = (
@@ -403,6 +405,20 @@ export const clubs = [
     short: "GRE",
     color: "#268bc0",
     location: "Porto Alegre · RS",
+  },
+  {
+    id: "palmeiras",
+    name: "Palmeiras",
+    short: "SEP",
+    color: "#176b43",
+    location: "São Paulo · SP",
+  },
+  {
+    id: "flamengo",
+    name: "Flamengo",
+    short: "CRF",
+    color: "#c52836",
+    location: "Rio de Janeiro · RJ",
   },
   {
     id: "demo",

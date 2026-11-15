@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import {
   ArrowDownLeft,
@@ -19,7 +19,6 @@ import {
   Newspaper,
   Plus,
   RotateCcw,
-  Search,
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
@@ -33,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { clubs, players, positionNames } from "./data";
+import { clubs, positionNames } from "./data";
 import type { Player, Position } from "./data";
 import {
   acquisitionCost,
@@ -59,6 +58,9 @@ import { api, AuthScreen } from "./auth";
 import type { User } from "./auth";
 import { News } from "./News";
 import { Settings } from "./Settings";
+import { PlayerProfile } from "./PlayerProfile";
+import { Market } from "./Market";
+import { SquadInsights } from "./SquadInsights";
 import type { Preferences } from "./Settings";
 import {
   Avatar,
@@ -71,7 +73,14 @@ import {
   scoreText,
 } from "./ui";
 
-type View = "overview" | "market" | "evaluations" | "news" | "settings";
+type View =
+  | "overview"
+  | "profile"
+  | "exchange"
+  | "market"
+  | "evaluations"
+  | "news"
+  | "settings";
 type Modal =
   | { type: "evaluation"; player: Player; source?: string }
   | { type: "swap"; player: Player }
@@ -132,19 +141,18 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => initialState("inter"));
   const [view, setView] = useState<View>("overview");
   const [selectedSlot, setSelectedSlot] = useState("st");
-  const [mobilePanel, setMobilePanel] = useState("pitch");
+  const [profilePlayerId, setProfilePlayerId] = useState<string | null>(null);
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
   const [modal, setModal] = useState<Modal | null>(null);
   const [toast, setToast] = useState("");
   const [warning, setWarning] = useState("");
   const [saveStatus, setSaveStatus] = useState("Salvo localmente");
-  const [search, setSearch] = useState("");
   const [position, setPosition] = useState<Position | "">("");
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
-  const [onlyEligible, setOnlyEligible] = useState(false);
   const [preferences, setPreferences] = useState(loadPreferences);
   const [menuOpen, setMenuOpen] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
+  const lineupRef = useRef<HTMLElement>(null);
+  const [lineupVisit, setLineupVisit] = useState(0);
   const [legacyScenario] = useState<AppState | null>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -292,7 +300,25 @@ export default function App() {
   function navigate(next: View) {
     setView(next);
     setMenuOpen(false);
+    setModal(null);
+    setMoveFrom(null);
+    if (next === "overview") setLineupVisit((n) => n + 1);
     window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  useLayoutEffect(() => {
+    if (view === "overview" && lineupVisit > 0)
+      lineupRef.current?.scrollIntoView({
+        block: "start",
+        behavior: "instant",
+      });
+  }, [view, lineupVisit]);
+  function openProfile(player: Player) {
+    setProfilePlayerId(player.id);
+    const slotId = Object.entries(state.lineup).find(
+      ([, id]) => id === player.id,
+    )?.[0];
+    if (slotId) setSelectedSlot(slotId);
+    navigate("profile");
   }
   function run(change: (s: AppState) => AppState, message: string) {
     try {
@@ -343,6 +369,12 @@ export default function App() {
   const selected = state.lineup[selectedSlot]
     ? findPlayer(state.lineup[selectedSlot])
     : null;
+  const profilePlayer = profilePlayerId ? findPlayer(profilePlayerId) : null;
+  const profileSlot = profilePlayer
+    ? Object.entries(state.lineup).find(
+        ([, id]) => id === profilePlayer.id,
+      )?.[0]
+    : undefined;
   const active = currentPlayers(state);
   const foreigners = foreignCount(state);
   const positions = getSlots(state.formation);
@@ -388,6 +420,14 @@ export default function App() {
       "O próximo capítulo é seu.",
       "Monte o time, explore o mercado e dê voz à sua análise.",
     ],
+    profile: [
+      "Perfil do jogador",
+      "Conheça o atleta, registre sua análise e escolha a próxima jogada.",
+    ],
+    exchange: [
+      "Trocar jogador",
+      `Alternativas para ${selected?.name ?? "a posição aberta"} · ${positionNames[selectedPosition]}.`,
+    ],
     market: [
       "Seu próximo reforço está no radar.",
       "Compare opções, acompanhe valores e encontre espaço para evoluir.",
@@ -405,28 +445,6 @@ export default function App() {
       "Suas preferências, sua conta e sua experiência em campo.",
     ],
   };
-  const filtered = players
-    .filter(
-      (p) =>
-        !!p.real === (state.clubId !== "demo") &&
-        (!search ||
-          `${p.name} ${p.club} ${p.nationality}`
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toLowerCase()
-            .includes(
-              search
-                .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "")
-                .toLowerCase(),
-            )) &&
-        (!position || p.position === position) &&
-        (!onlyFavorites || state.favorites.includes(p.id)) &&
-        (!onlyEligible ||
-          (p.id !== selected?.id &&
-            !eligibility(state, selectedSlot, p).length)),
-    )
-    .sort((a, b) => playerScore(b, state) - playerScore(a, state));
   function chooseSlot(id: string) {
     if (moveFrom) {
       try {
@@ -439,8 +457,9 @@ export default function App() {
       return;
     }
     setSelectedSlot(id);
-    if (window.matchMedia("(max-width: 1000px)").matches)
-      setMobilePanel("podium");
+    const playerId = state.lineup[id];
+    if (playerId) openProfile(findPlayer(playerId));
+    else navigate("exchange");
   }
   if (loading)
     return (
@@ -565,7 +584,10 @@ export default function App() {
           </button>
           <div className="breadcrumb">
             Meu workspace<span>/</span>
-            <strong>{nav.find((n) => n.id === view)?.label}</strong>
+            <strong>
+              {nav.find((n) => n.id === view)?.label ??
+                (view === "profile" ? "Perfil do jogador" : "Trocar jogador")}
+            </strong>
           </div>
           <div className="topbar-right">
             <span className="save-status">
@@ -601,6 +623,15 @@ export default function App() {
               </button>
             </div>
           )}
+          {view !== "overview" && (
+            <button
+              className="button secondary back-to-lineup"
+              onClick={() => navigate("overview")}
+            >
+              <ArrowLeft size={18} />
+              Voltar para a escalação
+            </button>
+          )}
           <div className="page-heading">
             <div>
               <span className="eyebrow">
@@ -613,7 +644,7 @@ export default function App() {
               <h1>{headings[view][0]}</h1>
               <p>{headings[view][1]}</p>
             </div>
-            {["overview", "market"].includes(view) && (
+            {["overview", "market", "exchange"].includes(view) && (
               <button
                 className="button secondary"
                 onClick={() => setModal({ type: "rules" })}
@@ -689,695 +720,549 @@ export default function App() {
             </>
           )}
 
-          {view === "overview" && (
+          {view === "profile" && profilePlayer && (
+            <PlayerProfile
+              player={profilePlayer}
+              state={state}
+              starter={!!profileSlot}
+              owned={state.squadIds.includes(profilePlayer.id)}
+              reasons={eligibility(state, selectedSlot, profilePlayer)}
+              onEvaluate={() =>
+                setModal({ type: "evaluation", player: profilePlayer })
+              }
+              onSwap={() => {
+                if (profileSlot) {
+                  setSelectedSlot(profileSlot);
+                  navigate("exchange");
+                } else setModal({ type: "swap", player: profilePlayer });
+              }}
+              onMove={() => {
+                if (profileSlot) {
+                  navigate("overview");
+                  setSelectedSlot(profileSlot);
+                  setMoveFrom(profileSlot);
+                }
+              }}
+              onBench={() => {
+                if (profileSlot) {
+                  run(
+                    (s) => ({
+                      ...s,
+                      lineup: { ...s.lineup, [profileSlot]: null },
+                    }),
+                    `${profilePlayer.name} voltou ao banco.`,
+                  );
+                  navigate("overview");
+                }
+              }}
+            />
+          )}
+          {view === "exchange" && (
+            <div className="exchange-context">
+              <span>
+                <Wallet size={17} />
+                Orçamento disponível<strong>{money(state.budget)}</strong>
+              </span>
+              <span>
+                <Users size={17} />
+                Estrangeiros
+                <strong>
+                  {foreigners} / {state.foreignLimit}
+                </strong>
+              </span>
+            </div>
+          )}
+          {(view === "overview" || view === "exchange") && (
             <>
-              <div className="mobile-panel-tabs">
-                <button
-                  className={mobilePanel === "pitch" ? "active" : ""}
-                  onClick={() => setMobilePanel("pitch")}
-                >
-                  <Users size={16} />
-                  Meu time
-                </button>
-                <button
-                  className={mobilePanel === "podium" ? "active" : ""}
-                  onClick={() => setMobilePanel("podium")}
-                >
-                  <Trophy size={16} />
-                  Pódio · {selectedPosition}
-                </button>
-              </div>
-              <div className="dashboard-grid" data-mobile-panel={mobilePanel}>
-                <section className="panel lineup-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <span className="eyebrow">A PRÓXIMA JOGADA</span>
-                      <h2>Seu time, sua estratégia.</h2>
-                      <p>Toque em um atleta para analisar as possibilidades.</p>
-                    </div>
-                    <label className="formation-label">
-                      <span className="visually-hidden">Formação tática</span>
-                      <select
-                        aria-label="Formação tática"
-                        value={state.formation}
-                        onChange={(e) => {
-                          run(
-                            (s) =>
-                              arrangeFormation(s, e.target.value as Formation),
-                            "Formação atualizada. Atletas incompatíveis voltaram ao banco.",
-                          );
-                          setMoveFrom(null);
-                        }}
-                      >
-                        {formations.map((f) => (
-                          <option key={f}>{f}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                  <div className="pitch">
-                    <PitchLines />
-                    <span className="pitch-caption">
-                      {club.name.toUpperCase()}
-                      <small>PLANO DE JOGO · {state.formation}</small>
-                    </span>
-                    {positions.map((slot) => {
-                      const p = state.lineup[slot.id]
-                        ? findPlayer(state.lineup[slot.id]!)
-                        : null;
-                      return (
-                        <button
-                          className={`pitch-player ${selectedSlot === slot.id ? "selected" : ""} ${moveFrom === slot.id ? "moving" : ""} ${!p ? "vacant" : ""}`}
-                          key={slot.id}
-                          style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
-                          onClick={() => chooseSlot(slot.id)}
-                          aria-label={
-                            p
-                              ? `Selecionar ${p.name}, ${positionNames[slot.position]}`
-                              : `Escalar ${positionNames[slot.position]}, vaga ${slot.id}`
-                          }
-                          aria-pressed={selectedSlot === slot.id}
+              <div className={`dashboard-grid flow-${view}`}>
+                {view === "overview" && (
+                  <section ref={lineupRef} className="panel lineup-panel">
+                    <div className="panel-heading">
+                      <div>
+                        <span className="eyebrow">A PRÓXIMA JOGADA</span>
+                        <h2>Seu time, sua estratégia.</h2>
+                        <p>
+                          Toque em um atleta para analisar as possibilidades.
+                        </p>
+                      </div>
+                      <label className="formation-label">
+                        <span className="visually-hidden">Formação tática</span>
+                        <select
+                          aria-label="Formação tática"
+                          value={state.formation}
+                          onChange={(e) => {
+                            run(
+                              (s) =>
+                                arrangeFormation(
+                                  s,
+                                  e.target.value as Formation,
+                                ),
+                              "Formação atualizada. Atletas incompatíveis voltaram ao banco.",
+                            );
+                            setMoveFrom(null);
+                          }}
                         >
-                          <span className="player-token">
-                            {p ? <Avatar player={p} /> : <Plus size={22} />}
-                            <b className="jersey-number">
-                              {p?.number || slot.position}
-                            </b>
-                            {p && (
-                              <span className="pitch-score">
-                                {scoreText(playerScore(p, state))}
-                              </span>
-                            )}
-                          </span>
-                          <strong>{p ? p.name : "Escalar"}</strong>
-                          <span className="pitch-position">
-                            {slot.position}
-                            {p && p.country !== "BR" ? ` · ${p.country}` : ""}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="pitch-footer">
-                    <span>
-                      <i className="legend-selected" />
-                      Selecionado
-                    </span>
-                    <span>{active.length}/11 escalados</span>
-                    <button
-                      onClick={() => {
-                        if (moveFrom) {
-                          setMoveFrom(null);
-                        } else {
-                          run(
-                            clearLineup,
-                            "Todos os atletas voltaram ao banco.",
-                          );
-                        }
-                      }}
-                    >
-                      {moveFrom ? "Cancelar movimento" : "Limpar escalação"}
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                  {moveFrom && (
-                    <p className="move-instruction">
-                      <Move size={16} />
-                      Escolha uma posição compatível no campo.
-                    </p>
-                  )}
-                  {active.length < 11 && (
-                    <div className="fill-lineup">
-                      <span>{11 - active.length} posição(ões) aberta(s)</span>
-                      <button
-                        onClick={() =>
-                          run(
-                            (s) => arrangeFormation(s, s.formation),
-                            "Escalação completada com as opções viáveis do elenco.",
-                          )
-                        }
-                      >
-                        Completar com meu elenco
-                        <Sparkles size={14} />
-                      </button>
+                          {formations.map((f) => (
+                            <option key={f}>{f}</option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
-                  )}
-                  <div className="bench-heading">
-                    <h3>
-                      <Users size={17} />
-                      Banco de reservas<span>{bench.length}</span>
-                    </h3>
-                    <p>
-                      Selecione uma posição no campo. Depois, escolha quem
-                      entra.
-                    </p>
-                  </div>
-                  <div className="bench-list">
-                    {bench.map((p) => {
-                      const reasons = eligibility(state, selectedSlot, p);
-                      return (
-                        <article className="bench-card" key={p.id}>
+                    <div className="pitch">
+                      <PitchLines />
+                      <span className="pitch-caption">
+                        {club.name.toUpperCase()}
+                        <small>PLANO DE JOGO · {state.formation}</small>
+                      </span>
+                      {positions.map((slot) => {
+                        const p = state.lineup[slot.id]
+                          ? findPlayer(state.lineup[slot.id]!)
+                          : null;
+                        return (
                           <button
-                            className="bench-profile"
-                            onClick={() =>
-                              setModal({ type: "evaluation", player: p })
+                            className={`pitch-player ${selectedSlot === slot.id ? "selected" : ""} ${moveFrom === slot.id ? "moving" : ""} ${!p ? "vacant" : ""}`}
+                            key={slot.id}
+                            style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
+                            onClick={() => chooseSlot(slot.id)}
+                            aria-label={
+                              p
+                                ? `Selecionar ${p.name}, ${positionNames[slot.position]}`
+                                : `Escalar ${positionNames[slot.position]}, vaga ${slot.id}`
                             }
+                            aria-pressed={selectedSlot === slot.id}
                           >
-                            <Avatar player={p} />
-                            <strong>{p.name}</strong>
-                            <span>
-                              {p.position} · {scoreText(playerScore(p, state))}
+                            <span className="player-token">
+                              {p ? <Avatar player={p} /> : <Plus size={22} />}
+                              <b className="jersey-number">
+                                {p?.number || slot.position}
+                              </b>
+                              {p && (
+                                <span className="pitch-score">
+                                  {scoreText(playerScore(p, state))}
+                                </span>
+                              )}
+                            </span>
+                            <strong>{p ? p.name : "Escalar"}</strong>
+                            <span className="pitch-position">
+                              {slot.position}
+                              {p && p.country !== "BR" ? ` · ${p.country}` : ""}
                             </span>
                           </button>
-                          <button
-                            className="bench-action"
-                            disabled={!!reasons.length}
-                            title={reasons.join(" · ")}
-                            onClick={() =>
-                              setModal({ type: "swap", player: p })
-                            }
-                          >
-                            {reasons.length ? "Indisponível" : "Escalar"}
-                            {!reasons.length && <ArrowRight size={12} />}
-                          </button>
-                          {reasons.length > 0 && <small>{reasons[0]}</small>}
-                        </article>
-                      );
-                    })}
-                    {!bench.length && (
-                      <p className="bench-empty">
-                        Os atletas que saírem do campo ficarão aqui.
-                      </p>
-                    )}
-                  </div>
-                </section>
-                <section className="panel recommendations-panel">
-                  <div className="podium-heading">
-                    <button
-                      className="icon-button back-to-pitch"
-                      aria-label="Voltar ao campo"
-                      onClick={() => setMobilePanel("pitch")}
-                    >
-                      <ArrowLeft size={19} />
-                    </button>
-                    <div>
-                      <span className="eyebrow">ANÁLISE DE OPORTUNIDADES</span>
-                      <h2>Pódio de substitutos</h2>
+                        );
+                      })}
                     </div>
-                    <Trophy size={24} />
-                  </div>
-                  <div className="selected-profile">
-                    {selected ? (
-                      <Avatar player={selected} />
-                    ) : (
-                      <span className="avatar">
-                        <Plus size={19} />
+                    <div className="pitch-footer">
+                      <span>
+                        <i className="legend-selected" />
+                        Selecionado
                       </span>
-                    )}
-                    <div>
-                      <span className="eyebrow">
-                        {selectedPosition} ·{" "}
-                        {selected ? "TITULAR SELECIONADO" : "POSIÇÃO ABERTA"}
-                      </span>
-                      <strong>
-                        {selected?.name ?? positionNames[selectedPosition]}
-                      </strong>
-                      <small>
-                        {selected
-                          ? `${selected.club} · ${selected.age ?? "—"} anos na base`
-                          : "Escolha uma opção do banco ou do mercado."}
-                      </small>
-                    </div>
-                    {selected && (
-                      <button
-                        className="icon-button"
-                        aria-label={`Avaliar ${selected.name}`}
-                        onClick={() =>
-                          setModal({ type: "evaluation", player: selected })
-                        }
-                      >
-                        <ClipboardList size={20} />
-                      </button>
-                    )}
-                  </div>
-                  {selected && (
-                    <div className="selected-actions">
+                      <span>{active.length}/11 escalados</span>
                       <button
                         onClick={() => {
-                          setMoveFrom(selectedSlot);
-                          setMobilePanel("pitch");
+                          if (moveFrom) {
+                            setMoveFrom(null);
+                          } else {
+                            run(
+                              clearLineup,
+                              "Todos os atletas voltaram ao banco.",
+                            );
+                          }
                         }}
                       >
-                        <Move size={14} />
-                        Mover no campo
-                      </button>
-                      <button
-                        onClick={() =>
-                          run(
-                            (s) => ({
-                              ...s,
-                              lineup: { ...s.lineup, [selectedSlot]: null },
-                            }),
-                            `${selected.name} voltou ao banco.`,
-                          )
-                        }
-                      >
-                        <ArrowDownLeft size={14} />
-                        Voltar ao banco
+                        {moveFrom ? "Cancelar movimento" : "Limpar escalação"}
+                        <Trash2 size={13} />
                       </button>
                     </div>
-                  )}
-                  <div className="recommendation-summary">
-                    <Sparkles size={18} />
-                    <p>
-                      {eligible[0]?.current ? (
-                        <>
-                          <strong>Manter é a melhor jogada.</strong> Nenhuma
-                          opção viável supera a nota do titular.
-                        </>
-                      ) : eligible.length ? (
-                        <>
-                          <strong>Uma nova possibilidade para o time.</strong>{" "}
-                          Compare as melhores opções para {selectedPosition}.
-                        </>
-                      ) : (
-                        <>
-                          <strong>Sem opções viáveis neste cenário.</strong>{" "}
-                          Revise o orçamento e as vagas de estrangeiros.
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <div
-                    className="visual-podium"
-                    aria-label="Três melhores opções viáveis"
-                  >
-                    {[1, 0, 2].map((i) => {
-                      const r = eligible[i];
-                      return r ? (
-                        <div
-                          className={`podium-place place-${i + 1}`}
-                          key={r.player.id}
+                    {moveFrom && (
+                      <p className="move-instruction">
+                        <Move size={16} />
+                        Escolha uma posição compatível no campo.
+                      </p>
+                    )}
+                    {active.length < 11 && (
+                      <div className="fill-lineup">
+                        <span>{11 - active.length} posição(ões) aberta(s)</span>
+                        <button
+                          onClick={() =>
+                            run(
+                              (s) => arrangeFormation(s, s.formation),
+                              "Escalação completada com as opções viáveis do elenco.",
+                            )
+                          }
                         >
-                          <Avatar player={r.player} />
-                          <div className="podium-block">
-                            <span className="rating-star">
-                              <img src="/figma/rating-star.svg" alt="" />
-                              <b>{scoreText(r.score)}</b>
-                            </span>
-                            <strong>{r.player.name}</strong>
-                            <small>{i + 1}º LUGAR</small>
-                          </div>
-                        </div>
-                      ) : (
-                        <div
-                          className={`podium-place place-${i + 1} podium-empty-place`}
-                          key={i}
-                        >
-                          <span>
-                            Sem opção
-                            <br />
-                            viável
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="podium-list">
-                    {eligible.slice(0, 3).map((r, i) => (
-                      <article
-                        className={`candidate ${i === 0 ? "first" : ""}`}
-                        key={r.player.id}
-                      >
-                        <div className="candidate-main">
-                          <span className={`rank rank-${i + 1}`}>
-                            {String(i + 1).padStart(2, "0")}
-                          </span>
-                          <Avatar player={r.player} />
-                          <button
-                            className="candidate-identity"
-                            onClick={() =>
-                              setModal({ type: "evaluation", player: r.player })
-                            }
-                          >
-                            <h3>{r.player.name}</h3>
-                            <span>
-                              {r.current
-                                ? "Titular atual"
-                                : state.squadIds.includes(r.player.id)
-                                  ? "Banco de reservas"
-                                  : r.player.club}{" "}
-                              · {r.player.country}
-                            </span>
-                          </button>
-                          <span className="score">
-                            {scoreText(r.score)}
-                            <small>nota demo + equipe</small>
-                          </span>
-                        </div>
-                        <div className="candidate-bottom">
-                          <span>
-                            <Wallet size={13} />
-                            {r.current || !acquisitionCost(state, r.player)
-                              ? "Sem custo adicional"
-                              : money(acquisitionCost(state, r.player))}
-                          </span>
-                          {r.current ? (
-                            <span className="current-tag">
-                              {i === 0 ? "Manter titular" : "No seu time"}
-                            </span>
-                          ) : (
-                            <button
-                              onClick={() =>
-                                setModal({ type: "swap", player: r.player })
-                              }
-                            >
-                              {state.squadIds.includes(r.player.id)
-                                ? "Escalar reserva"
-                                : "Simular troca"}
-                              <ArrowRight size={14} />
-                            </button>
-                          )}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                  <button
-                    className="more-options"
-                    onClick={() => {
-                      setPosition(selectedPosition);
-                      setSearch("");
-                      setOnlyEligible(false);
-                      navigate("market");
-                    }}
-                  >
-                    Explorar todas as opções
-                    <ArrowRight size={15} />
-                  </button>
-                  {!!blocked.length && (
-                    <div className="blocked-list">
-                      <span className="eyebrow">FORA DO CENÁRIO ATUAL</span>
-                      {blocked.map((r) => (
-                        <div className="blocked-player" key={r.player.id}>
-                          <button
-                            onClick={() =>
-                              setModal({ type: "evaluation", player: r.player })
-                            }
-                          >
-                            <strong>{r.player.name}</strong>
-                            <small>
-                              {money(acquisitionCost(state, r.player))} ·{" "}
-                              {scoreText(r.score)} pts
-                            </small>
-                          </button>
-                          <div>
-                            {r.reasons.map((reason) => (
-                              <span className="blocked-reason" key={reason}>
-                                {reason}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <button
-                    className="methodology"
-                    onClick={() => setModal({ type: "help" })}
-                  >
-                    <CircleHelp size={15} />
-                    Entenda a nota e os valores
-                    <ArrowUpRight size={14} />
-                  </button>
-                </section>
-              </div>
-              <section className="opinion-banner">
-                <div className="opinion-icon">
-                  <ClipboardList size={28} />
-                </div>
-                <div>
-                  <span className="eyebrow">SEU OLHAR FAZ A DIFERENÇA</span>
-                  <h2>Quanto ele vale para você?</h2>
-                  <p>
-                    Registre sua nota, seu valor e os argumentos por trás da
-                    análise.
-                  </p>
-                </div>
-                <button
-                  className="button dark"
-                  onClick={() =>
-                    selected
-                      ? setModal({ type: "evaluation", player: selected })
-                      : navigate("market")
-                  }
-                >
-                  <Plus size={17} />
-                  {selected ? "Criar avaliação" : "Escolher jogador"}
-                </button>
-              </section>
-              {!!state.transfers.length && (
-                <section className="panel history-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Movimentações da simulação</h2>
+                          Completar com meu elenco
+                          <Sparkles size={14} />
+                        </button>
+                      </div>
+                    )}
+                    <div className="bench-heading">
+                      <h3>
+                        <Users size={17} />
+                        Banco de reservas<span>{bench.length}</span>
+                      </h3>
                       <p>
-                        Trocas internas são gratuitas. Os atletas substituídos
-                        ficam no banco.
+                        Selecione uma posição no campo. Depois, escolha quem
+                        entra.
                       </p>
                     </div>
-                    <ArrowLeftRight size={20} />
-                  </div>
-                  {[...state.transfers]
-                    .reverse()
-                    .slice(0, 10)
-                    .map((tr) => (
-                      <div className="history-row" key={tr.id}>
-                        <span className="history-date">{dateText(tr.at)}</span>
-                        <span>
-                          {tr.outId ? findPlayer(tr.outId).name : "Vaga aberta"}
+                    <div className="bench-list">
+                      {bench.map((p) => {
+                        const reasons = eligibility(state, selectedSlot, p);
+                        return (
+                          <article className="bench-card" key={p.id}>
+                            <button
+                              className="bench-profile"
+                              onClick={() => openProfile(p)}
+                            >
+                              <Avatar player={p} />
+                              <strong>{p.name}</strong>
+                              <span>
+                                {p.position} ·{" "}
+                                {scoreText(playerScore(p, state))}
+                              </span>
+                            </button>
+                            <button
+                              className="bench-action"
+                              disabled={!!reasons.length}
+                              title={reasons.join(" · ")}
+                              onClick={() =>
+                                setModal({ type: "swap", player: p })
+                              }
+                            >
+                              {reasons.length ? "Indisponível" : "Escalar"}
+                              {!reasons.length && <ArrowRight size={12} />}
+                            </button>
+                            {reasons.length > 0 && <small>{reasons[0]}</small>}
+                          </article>
+                        );
+                      })}
+                      {!bench.length && (
+                        <p className="bench-empty">
+                          Os atletas que saírem do campo ficarão aqui.
+                        </p>
+                      )}
+                    </div>
+                  </section>
+                )}
+                {view === "overview" && (
+                  <SquadInsights
+                    state={state}
+                    onMarket={() => {
+                      setPosition("");
+                      navigate("market");
+                    }}
+                    onProfile={(id) => openProfile(findPlayer(id))}
+                    onEvaluations={() => navigate("evaluations")}
+                  />
+                )}
+                {view === "exchange" && (
+                  <section className="panel recommendations-panel">
+                    <div className="podium-heading">
+                      <div>
+                        <span className="eyebrow">
+                          ANÁLISE DE OPORTUNIDADES
                         </span>
-                        <ArrowRight size={15} />
-                        <span className="incoming">
-                          {findPlayer(tr.inId).name}
+                        <h2>Pódio de substitutos</h2>
+                      </div>
+                      <Trophy size={24} />
+                    </div>
+                    <div className="selected-profile">
+                      {selected ? (
+                        <Avatar player={selected} />
+                      ) : (
+                        <span className="avatar">
+                          <Plus size={19} />
+                        </span>
+                      )}
+                      <div>
+                        <span className="eyebrow">
+                          {selectedPosition} ·{" "}
+                          {selected ? "TITULAR SELECIONADO" : "POSIÇÃO ABERTA"}
                         </span>
                         <strong>
-                          {tr.fee ? money(tr.fee) : "Troca interna"}
+                          {selected?.name ?? positionNames[selectedPosition]}
                         </strong>
+                        <small>
+                          {selected
+                            ? `${selected.club} · ${selected.age ?? "—"} anos na base`
+                            : "Escolha uma opção do banco ou do mercado."}
+                        </small>
                       </div>
-                    ))}
-                </section>
+                      {selected && (
+                        <button
+                          className="icon-button"
+                          aria-label={`Avaliar ${selected.name}`}
+                          onClick={() =>
+                            setModal({ type: "evaluation", player: selected })
+                          }
+                        >
+                          <ClipboardList size={20} />
+                        </button>
+                      )}
+                    </div>
+                    {selected && (
+                      <div className="selected-actions">
+                        <button
+                          onClick={() => {
+                            navigate("overview");
+                            setMoveFrom(selectedSlot);
+                          }}
+                        >
+                          <Move size={14} />
+                          Mover no campo
+                        </button>
+                        <button
+                          onClick={() =>
+                            run(
+                              (s) => ({
+                                ...s,
+                                lineup: { ...s.lineup, [selectedSlot]: null },
+                              }),
+                              `${selected.name} voltou ao banco.`,
+                            )
+                          }
+                        >
+                          <ArrowDownLeft size={14} />
+                          Voltar ao banco
+                        </button>
+                      </div>
+                    )}
+                    <div className="recommendation-summary">
+                      <Sparkles size={18} />
+                      <p>
+                        {eligible[0]?.current ? (
+                          <>
+                            <strong>Manter é a melhor jogada.</strong> Nenhuma
+                            opção viável supera a nota do titular.
+                          </>
+                        ) : eligible.length ? (
+                          <>
+                            <strong>Uma nova possibilidade para o time.</strong>{" "}
+                            Compare as melhores opções para {selectedPosition}.
+                          </>
+                        ) : (
+                          <>
+                            <strong>Sem opções viáveis neste cenário.</strong>{" "}
+                            Revise o orçamento e as vagas de estrangeiros.
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <div
+                      className="visual-podium"
+                      aria-label="Três melhores opções viáveis"
+                    >
+                      {[1, 0, 2].map((i) => {
+                        const r = eligible[i];
+                        return r ? (
+                          <div
+                            className={`podium-place place-${i + 1}`}
+                            key={r.player.id}
+                          >
+                            <Avatar player={r.player} />
+                            <div className="podium-block">
+                              <span className="rating-star">
+                                <img src="/figma/rating-star.svg" alt="" />
+                                <b>{scoreText(r.score)}</b>
+                              </span>
+                              <strong>{r.player.name}</strong>
+                              <small>{i + 1}º LUGAR</small>
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            className={`podium-place place-${i + 1} podium-empty-place`}
+                            key={i}
+                          >
+                            <span>
+                              Sem opção
+                              <br />
+                              viável
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="podium-list">
+                      {eligible.slice(0, 3).map((r, i) => (
+                        <article
+                          className={`candidate ${i === 0 ? "first" : ""}`}
+                          key={r.player.id}
+                        >
+                          <div className="candidate-main">
+                            <span className={`rank rank-${i + 1}`}>
+                              {String(i + 1).padStart(2, "0")}
+                            </span>
+                            <Avatar player={r.player} />
+                            <button
+                              className="candidate-identity"
+                              onClick={() => openProfile(r.player)}
+                            >
+                              <h3>{r.player.name}</h3>
+                              <span>
+                                {r.current
+                                  ? "Titular atual"
+                                  : state.squadIds.includes(r.player.id)
+                                    ? "Banco de reservas"
+                                    : r.player.club}{" "}
+                                · {r.player.country}
+                              </span>
+                            </button>
+                            <span className="score">
+                              {scoreText(r.score)}
+                              <small>nota demo + equipe</small>
+                            </span>
+                          </div>
+                          <div className="candidate-bottom">
+                            <span>
+                              <Wallet size={13} />
+                              {r.current || !acquisitionCost(state, r.player)
+                                ? "Sem custo adicional"
+                                : money(acquisitionCost(state, r.player))}
+                            </span>
+                            {r.current ? (
+                              <span className="current-tag">
+                                {i === 0 ? "Manter titular" : "No seu time"}
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() =>
+                                  setModal({ type: "swap", player: r.player })
+                                }
+                              >
+                                {state.squadIds.includes(r.player.id)
+                                  ? "Escalar reserva"
+                                  : "Simular troca"}
+                                <ArrowRight size={14} />
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                    <button
+                      className="more-options"
+                      onClick={() => {
+                        setPosition(selectedPosition);
+
+                        navigate("market");
+                      }}
+                    >
+                      Explorar todas as opções
+                      <ArrowRight size={15} />
+                    </button>
+                    {!!blocked.length && (
+                      <div className="blocked-list">
+                        <span className="eyebrow">FORA DO CENÁRIO ATUAL</span>
+                        {blocked.map((r) => (
+                          <div className="blocked-player" key={r.player.id}>
+                            <button onClick={() => openProfile(r.player)}>
+                              <strong>{r.player.name}</strong>
+                              <small>
+                                {money(acquisitionCost(state, r.player))} ·{" "}
+                                {scoreText(r.score)} pts
+                              </small>
+                            </button>
+                            <div>
+                              {r.reasons.map((reason) => (
+                                <span className="blocked-reason" key={reason}>
+                                  {reason}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <button
+                      className="methodology"
+                      onClick={() => setModal({ type: "help" })}
+                    >
+                      <CircleHelp size={15} />
+                      Entenda a nota e os valores
+                      <ArrowUpRight size={14} />
+                    </button>
+                  </section>
+                )}
+              </div>
+              {view === "overview" && (
+                <>
+                  <section className="opinion-banner">
+                    <div className="opinion-icon">
+                      <ClipboardList size={28} />
+                    </div>
+                    <div>
+                      <span className="eyebrow">SEU OLHAR FAZ A DIFERENÇA</span>
+                      <h2>Quanto ele vale para você?</h2>
+                      <p>
+                        Registre sua nota, seu valor e os argumentos por trás da
+                        análise.
+                      </p>
+                    </div>
+                    <button
+                      className="button dark"
+                      onClick={() =>
+                        selected
+                          ? setModal({ type: "evaluation", player: selected })
+                          : navigate("market")
+                      }
+                    >
+                      <Plus size={17} />
+                      {selected ? "Criar avaliação" : "Escolher jogador"}
+                    </button>
+                  </section>
+                  {!!state.transfers.length && (
+                    <section className="panel history-panel">
+                      <div className="panel-heading">
+                        <div>
+                          <h2>Movimentações da simulação</h2>
+                          <p>
+                            Trocas internas são gratuitas. Os atletas
+                            substituídos ficam no banco.
+                          </p>
+                        </div>
+                        <ArrowLeftRight size={20} />
+                      </div>
+                      {[...state.transfers]
+                        .reverse()
+                        .slice(0, 10)
+                        .map((tr) => (
+                          <div className="history-row" key={tr.id}>
+                            <span className="history-date">
+                              {dateText(tr.at)}
+                            </span>
+                            <span>
+                              {tr.outId
+                                ? findPlayer(tr.outId).name
+                                : "Vaga aberta"}
+                            </span>
+                            <ArrowRight size={15} />
+                            <span className="incoming">
+                              {findPlayer(tr.inId).name}
+                            </span>
+                            <strong>
+                              {tr.fee ? money(tr.fee) : "Troca interna"}
+                            </strong>
+                          </div>
+                        ))}
+                    </section>
+                  )}
+                </>
               )}
             </>
           )}
 
           {view === "market" && (
-            <section className="panel market-panel">
-              <div className="panel-heading">
-                <div>
-                  <span className="eyebrow">RADAR DE TALENTOS</span>
-                  <h2>Um mercado de possibilidades.</h2>
-                  <p>
-                    Substituição para {selected?.name ?? "vaga aberta"} ·{" "}
-                    {selectedPosition}
-                  </p>
-                </div>
-                <span className="count-badge">{filtered.length}</span>
-              </div>
-              <div className="market-filters">
-                <label className="search-field">
-                  <Search size={18} />
-                  <input
-                    type="search"
-                    aria-label="Buscar jogadores"
-                    placeholder="Buscar jogador, clube ou país…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </label>
-                <select
-                  aria-label="Filtrar por posição"
-                  value={position}
-                  onChange={(e) => setPosition(e.target.value as Position | "")}
-                >
-                  <option value="">Todas as posições</option>
-                  {Object.entries(positionNames).map(([id, name]) => (
-                    <option key={id} value={id}>
-                      {id} · {name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  className={`filter-button ${onlyFavorites ? "selected" : ""}`}
-                  aria-pressed={onlyFavorites}
-                  onClick={() => setOnlyFavorites(!onlyFavorites)}
-                >
-                  <Star size={16} />
-                  Favoritos
-                </button>
-                <button
-                  className={`filter-button ${onlyEligible ? "selected" : ""}`}
-                  aria-pressed={onlyEligible}
-                  onClick={() => setOnlyEligible(!onlyEligible)}
-                >
-                  <SlidersHorizontal size={16} />
-                  Viáveis para {selectedPosition}
-                </button>
-              </div>
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>JOGADOR</th>
-                      <th>POS.</th>
-                      <th>NOTA</th>
-                      <th>CUSTO SIMULADO</th>
-                      <th>NOSSO VALOR</th>
-                      <th>SITUAÇÃO</th>
-                      <th>
-                        <span className="visually-hidden">Ações</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map((p) => {
-                      const reasons = eligibility(state, selectedSlot, p);
-                      const inLineup = Object.values(state.lineup).includes(
-                        p.id,
-                      );
-                      return (
-                        <tr key={p.id}>
-                          <td>
-                            <div className="table-player">
-                              <button
-                                className={`favorite ${state.favorites.includes(p.id) ? "saved" : ""}`}
-                                onClick={() => favorite(p.id)}
-                                aria-label={`${state.favorites.includes(p.id) ? "Remover" : "Adicionar"} ${p.name} ${state.favorites.includes(p.id) ? "dos" : "aos"} favoritos`}
-                                aria-pressed={state.favorites.includes(p.id)}
-                              >
-                                <Star
-                                  size={17}
-                                  fill={
-                                    state.favorites.includes(p.id)
-                                      ? "currentColor"
-                                      : "none"
-                                  }
-                                />
-                              </button>
-                              <Avatar player={p} />
-                              <button
-                                className="player-name"
-                                onClick={() =>
-                                  setModal({ type: "evaluation", player: p })
-                                }
-                              >
-                                <strong>{p.name}</strong>
-                                <small>
-                                  {p.club} · {p.country} · {p.age ?? "—"} anos
-                                </small>
-                              </button>
-                            </div>
-                          </td>
-                          <td data-label="POSIÇÃO">
-                            <span className="position-tag">{p.position}</span>
-                          </td>
-                          <td data-label="NOTA DEMO">
-                            <span className="table-score">
-                              {scoreText(playerScore(p, state))}
-                            </span>
-                          </td>
-                          <td data-label="CUSTO SIMULADO">
-                            {state.squadIds.includes(p.id)
-                              ? "No elenco"
-                              : money(p.estimatedFee)}
-                          </td>
-                          <td data-label="NOSSO VALOR">
-                            {state.evaluations[p.id] ? (
-                              money(ownValue(p, state))
-                            ) : (
-                              <span className="muted">Não avaliado</span>
-                            )}
-                          </td>
-                          <td data-label="SITUAÇÃO">
-                            <span
-                              className={
-                                inLineup
-                                  ? "tag"
-                                  : reasons.length
-                                    ? "table-reason"
-                                    : "available-tag"
-                              }
-                            >
-                              {inLineup
-                                ? "Escalado"
-                                : state.squadIds.includes(p.id)
-                                  ? "Banco"
-                                  : (reasons[0] ?? "Viável")}
-                            </span>
-                          </td>
-                          <td>
-                            <div className="table-actions">
-                              <button
-                                className="icon-button"
-                                aria-label={`Avaliar ${p.name}`}
-                                onClick={() =>
-                                  setModal({ type: "evaluation", player: p })
-                                }
-                              >
-                                <ClipboardList size={18} />
-                              </button>
-                              {!inLineup && !reasons.length && (
-                                <button
-                                  className="icon-button green"
-                                  aria-label={`Simular troca por ${p.name}`}
-                                  onClick={() =>
-                                    setModal({ type: "swap", player: p })
-                                  }
-                                >
-                                  <ArrowLeftRight size={18} />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              {!filtered.length && (
-                <div className="empty-state">
-                  <Search size={30} />
-                  <h3>Nenhum jogador encontrado.</h3>
-                  <p>Ajuste a busca ou remova os filtros.</p>
-                  <button
-                    className="button secondary"
-                    onClick={() => {
-                      setSearch("");
-                      setPosition("");
-                      setOnlyFavorites(false);
-                      setOnlyEligible(false);
-                    }}
-                  >
-                    Limpar filtros
-                  </button>
-                </div>
-              )}
-              <div className="table-footer">
-                <span>
-                  {filtered.length} atleta(s) · Notas e custos iniciais são
-                  hipóteses de simulação.
-                </span>
-                <button
-                  onClick={() => {
-                    setMobilePanel("pitch");
-                    navigate("overview");
-                  }}
-                >
-                  Escolher outra posição
-                  <ArrowRight size={14} />
-                </button>
-              </div>
-            </section>
+            <Market
+              state={state}
+              selectedSlot={selectedSlot}
+              initialPosition={position}
+              onProfile={openProfile}
+              onEvaluate={(player) => setModal({ type: "evaluation", player })}
+              onSwap={(player) => setModal({ type: "swap", player })}
+              onFavorite={favorite}
+              onField={() => navigate("overview")}
+            />
           )}
 
           {view === "evaluations" && (
@@ -1691,11 +1576,15 @@ export default function App() {
           <button
             className="button primary full"
             onClick={() => {
-              run(
-                (s) => transferPlayer(s, selectedSlot, modal.player.id),
-                "Escalação atualizada. O jogador substituído foi para o banco.",
-              );
-              setModal(null);
+              try {
+                setState(transferPlayer(state, selectedSlot, modal.player.id));
+                setToast(
+                  "Escalação atualizada. O jogador substituído foi para o banco.",
+                );
+                navigate("overview");
+              } catch (error) {
+                setToast((error as Error).message);
+              }
             }}
           >
             <ArrowLeftRight size={17} />
@@ -1726,7 +1615,7 @@ export default function App() {
                 });
                 setModal(null);
                 setSelectedSlot("st");
-                setMobilePanel("pitch");
+                navigate("overview");
               }}
             >
               Abrir elenco
@@ -1809,12 +1698,12 @@ export default function App() {
             </p>
             <h3>Jogadores reais e fontes</h3>
             <p>
-              O recorte de Inter e Grêmio foi consultado em 15/11/2026. Os
-              perfis têm o link oficial. Para o Inter, o país da simulação foi
-              inferido do local de nascimento informado pelo clube; dupla
-              nacionalidade e elegibilidade oficial precisam de validação antes
-              de uso fora da disciplina. Posições específicas são uma
-              organização tática do app.
+              Os recortes de Inter, Grêmio, Palmeiras e Flamengo foram
+              consultados em 15/11/2026. Os perfis têm o link oficial. Fora do
+              Grêmio, o país da simulação foi inferido do local de nascimento
+              informado pelo clube; dupla nacionalidade e elegibilidade oficial
+              precisam de validação antes de uso fora da disciplina. Posições
+              específicas são uma organização tática do app.
             </p>
             <p>
               <a
@@ -1831,6 +1720,22 @@ export default function App() {
                 rel="noreferrer"
               >
                 Elenco oficial do Grêmio
+              </a>
+              {" · "}
+              <a
+                href="https://www.palmeiras.com.br/elenco/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Elenco oficial do Palmeiras
+              </a>
+              {" · "}
+              <a
+                href="https://www.flamengo.com.br/futebol/elenco"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Elenco oficial do Flamengo
               </a>
             </p>
             <h3>Conta e salvamento</h3>

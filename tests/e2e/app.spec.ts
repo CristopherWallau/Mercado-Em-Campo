@@ -19,12 +19,19 @@ async function guest(page: Page, scenario?: AppState) {
   ).toBeVisible();
 }
 async function podium(page: Page) {
-  const tab = page.getByRole("button", { name: /^Pódio ·/ });
-  if (await tab.isVisible()) await tab.click();
+  if (await page.locator(".recommendations-panel").isVisible()) return;
+  if (!(await page.locator(".player-profile-page").isVisible()))
+    await page.locator('.pitch-player[aria-pressed="true"]').click();
+  await page
+    .getByRole("button", { name: "Trocar jogador", exact: true })
+    .click();
 }
 async function field(page: Page) {
-  const tab = page.getByRole("button", { name: "Meu time", exact: true });
-  if (await tab.isVisible()) await tab.click();
+  const back = page.getByRole("button", {
+    name: "Voltar para a escalação",
+    exact: true,
+  });
+  if (await back.isVisible()) await back.click();
 }
 function nav(page: Page, info: TestInfo) {
   return page.getByRole("navigation", {
@@ -118,7 +125,8 @@ test("contratação atualiza saldo e envia o atleta substituído ao banco", asyn
     .click();
   await expect(page.getByRole("dialog")).toContainText("R$ 3 mi");
   await page.getByRole("button", { name: "Confirmar simulação" }).click();
-  await field(page);
+  await expect(page.locator(".lineup-panel")).toBeVisible();
+  await expect(page.locator(".recommendations-panel")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Selecionar Arthur Nunes, Centroavante" }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -126,6 +134,67 @@ test("contratação atualiza saldo e envia o atleta substituído ao banco", asyn
   await expect(page.locator(".history-panel")).toContainText("Henrique Lima");
   await page.reload();
   await expect(page.locator(".metric").first()).toContainText("R$ 3 mi");
+});
+
+test("clique abre perfil antes da troca e os retornos sempre mostram o campo", async ({
+  page,
+}, info) => {
+  await guest(page, initialState());
+  await expect(page.locator(".recommendations-panel")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Selecionar Henrique Lima, Centroavante" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Perfil do jogador", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".player-profile-identity")).toContainText(
+    "Henrique Lima",
+  );
+  await expect(page.locator(".recommendations-panel")).toHaveCount(0);
+  await page.screenshot({
+    path: `.tmp/${info.project.name}-player-profile.png`,
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Trocar jogador", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Pódio de substitutos", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Voltar para a escalação", exact: true })
+    .click();
+  await expect(page.locator(".pitch")).toBeVisible();
+  await expect(page.locator(".lineup-panel")).toBeInViewport();
+  await podium(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Escalação", exact: true })
+    .click();
+  await expect(page.locator(".lineup-panel")).toBeInViewport();
+  await expect(page.locator(".recommendations-panel")).toHaveCount(0);
+  await podium(page);
+  await page
+    .locator(".candidate")
+    .first()
+    .getByRole("button", { name: "Simular troca", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Confirmar simulação", exact: true })
+    .click();
+  await expect(page.locator(".lineup-panel")).toBeInViewport();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Selecionar Arthur Nunes, Centroavante" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(
+    await page
+      .locator(".lineup-panel")
+      .evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeLessThan(25);
+  await nav(page, info)
+    .getByRole("button", { name: "Escalação", exact: true })
+    .click();
+  await expect(page.locator(".pitch")).toBeVisible();
 });
 
 test("formação, reservas, vagas abertas, completar e remanejar funcionam", async ({
@@ -186,7 +255,7 @@ test("notícias usam fontes reais e fornecem referência para avaliação", asyn
     .click();
   await expect(page.locator(".news-card")).toHaveCount(3);
   await page.getByRole("button", { name: "Todas", exact: true }).click();
-  await expect(page.locator(".news-card")).toHaveCount(6);
+  await expect(page.locator(".news-card")).toHaveCount(8);
   await page
     .getByRole("button", { name: "Transferências", exact: true })
     .click();
@@ -236,6 +305,7 @@ test("mercado busca sem acento, favoritos e layout de 320px", async ({
     .getByRole("button", { name: "Mercado", exact: true })
     .click();
   await page.getByRole("searchbox").fill("Vinicius");
+  await page.getByRole("button", { name: "Visualizar tabela" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page
     .getByRole("button", { name: "Adicionar Carlos Vinícius aos favoritos" })
@@ -260,27 +330,112 @@ test("importação valida e confirma antes de substituir o cenário", async ({
 }) => {
   await guest(page);
   const state = { ...initialState("inter"), budget: 0 };
-  await page
-    .getByLabel("Importar simulação JSON")
-    .setInputFiles({
-      name: "cenario.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(state)),
-    });
+  await page.getByLabel("Importar simulação JSON").setInputFiles({
+    name: "cenario.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(state)),
+  });
   await expect(page.getByRole("dialog")).toContainText(
     "A importação substitui sua simulação atual",
   );
   await page.getByRole("button", { name: "Confirmar importação" }).click();
   await expect(page.locator(".metric").first()).toContainText("R$ 0 mi");
-  await page
-    .getByLabel("Importar simulação JSON")
-    .setInputFiles({
-      name: "invalido.json",
-      mimeType: "application/json",
-      buffer: Buffer.from('{"schemaVersion":99}'),
-    });
+  await page.getByLabel("Importar simulação JSON").setInputFiles({
+    name: "invalido.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"schemaVersion":99}'),
+  });
   await expect(page.getByRole("status")).toContainText("Arquivo inválido");
   await expect(page.locator(".metric").first()).toContainText("R$ 0 mi");
+});
+
+test("mercado combina filtros, paginação e comparação entre buscas", async ({
+  page,
+}, info) => {
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Mercado", exact: true })
+    .click();
+  await expect(page.locator(".player-discovery-card")).toHaveCount(12);
+  await page.getByRole("button", { name: "Próxima página" }).click();
+  await expect(page.locator(".market-result-count")).toContainText("página 2");
+  await page.getByRole("button", { name: "Filtros", exact: true }).click();
+  await page.getByLabel("Filtrar por clube").selectOption("Palmeiras");
+  await page.getByRole("button", { name: "LD", exact: true }).click();
+  await page.getByLabel("Idade máxima").fill("25");
+  await page.getByLabel("Filtrar por país").selectOption("BR");
+  await expect(page.locator(".player-discovery-card")).toHaveCount(1);
+  await expect(page.locator(".player-discovery-card")).toContainText(
+    "Khellven",
+  );
+  await page.getByLabel("Custo máximo em milhões").fill("0");
+  await expect(
+    page.getByRole("heading", { name: "Nenhum jogador com esses critérios." }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Limpar filtros", exact: true })
+    .click();
+  await page.getByRole("searchbox").fill("Vitor Roque");
+  await page
+    .getByRole("button", { name: "Comparar Vitor Roque", exact: true })
+    .click();
+  await page.getByRole("searchbox").fill("Pedro");
+  await page
+    .getByRole("button", { name: "Comparar Pedro", exact: true })
+    .click();
+  await page.getByRole("searchbox").fill("");
+  await page
+    .getByRole("button", { name: /^Comparar / })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: /^Comparar / })
+    .first()
+    .click();
+  await expect(page.locator(".comparison-notice")).toContainText(
+    "Compare até três atletas",
+  );
+  await expect(page.locator(".comparison-selected > button")).toHaveCount(3);
+  await page.locator(".comparison-selected > button").last().click();
+  await page.getByRole("button", { name: "Comparar (2)", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Vitor Roque");
+  await expect(dialog).toContainText("Pedro");
+  await expect(dialog).toContainText("R$ 17,75 mi");
+  await expect(dialog).toContainText("Acima do orçamento");
+  await dialog
+    .getByRole("button", { name: "Ver perfil", exact: true })
+    .first()
+    .click();
+  await expect(page.locator(".player-profile-identity")).toContainText(
+    "Vitor Roque",
+  );
+  await expect(page.locator(".player-profile-page")).toContainText("Palmeiras");
+});
+
+test("novos elencos têm titulares, reservas e perfil oficial", async ({
+  page,
+}, info) => {
+  await guest(page, initialState("palmeiras"));
+  await expect(page.getByLabel("Elenco em análise")).toHaveValue("palmeiras");
+  await expect(page.locator(".pitch-player:not(.vacant)")).toHaveCount(11);
+  await expect(page.locator(".bench-card")).toHaveCount(14);
+  await page
+    .getByRole("button", { name: "Selecionar Vitor Roque, Centroavante" })
+    .click();
+  await expect(page.locator(".player-profile-identity")).toContainText(
+    "Vitor Roque",
+  );
+  await expect(
+    page.locator(".player-profile-page a[href*='palmeiras.com.br/jogador']"),
+  ).toHaveCount(1);
+  await nav(page, info)
+    .getByRole("button", { name: "Mercado", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Só opções viáveis", exact: true })
+    .click();
+  await expect(page.locator(".player-card-status.restricted")).toHaveCount(0);
 });
 
 test("cadastro escolhe o time, configurações persistem e login recupera o cenário", async ({

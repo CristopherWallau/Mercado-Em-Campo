@@ -144,13 +144,24 @@ test("fontes aceitam apenas HTTP(S); importação rejeita avaliação malformada
 });
 
 test("elencos reais começam completos e respeitam o limite de estrangeiros", () => {
-  for (const club of ["inter", "gremio"]) {
+  for (const club of ["inter", "gremio", "palmeiras", "flamengo"]) {
     const state = initialState(club);
     assert.equal(currentPlayers(state).length, 11);
-    assert.equal(foreignCount(state), 3);
+    assert.ok(foreignCount(state) <= state.foreignLimit);
     assert.ok(state.squadIds.length > 11);
     assert.deepEqual(parseState(state), state);
   }
+});
+
+test("país sem confirmação impede recomendação de contratação", () => {
+  const state = initialState("inter");
+  state.budget = 100;
+  state.foreignLimit = 11;
+  assert.ok(
+    eligibility(state, "st", findPlayer("flamengo-joaquin-freitas")).includes(
+      "País não confirmado na fonte",
+    ),
+  );
 });
 test("troca interna não consome orçamento e mantém o titular no banco", () => {
   const state = initialState("inter");

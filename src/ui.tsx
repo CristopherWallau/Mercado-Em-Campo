@@ -29,7 +29,13 @@ export function Avatar({
       aria-hidden="true"
     >
       {player.photo && !failed ? (
-        <img src={player.photo} alt="" onError={() => setFailed(true)} />
+        <img
+          src={player.photo}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
       ) : (
         player.initials
       )}
