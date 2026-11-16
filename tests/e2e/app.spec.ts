@@ -53,6 +53,7 @@ test("importação em lote e avaliação em tabela salvam vários jogadores sem 
   await nav(page, info)
     .getByRole("button", { name: "Preços MC", exact: true })
     .click();
+  await page.getByRole('tab',{name:'Valores externos',exact:true}).click();
   await page.getByRole("button", { name: "Importar vários jogadores" }).click();
   await page
     .getByLabel("Dados da planilha", { exact: true })

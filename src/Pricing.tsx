@@ -27,6 +27,7 @@ import { dateText, Dialog, money } from "./ui";
 import type { AppState } from "./domain";
 import { ExternalReferences } from "./Scouting";
 import { BulkScouting } from "./BulkScouting";
+import {FreePrices} from './FreePrices';
 
 const kindLabels = {
   permanent: "Compra definitiva",
@@ -203,8 +204,8 @@ export function Valuation({
       : targets[0].id,
   );
   const [tab, setTab] = useState<
-    "external" | "bulk" | "estimates" | "deals" | "method"
-  >("external");
+    "automatic" | "external" | "bulk" | "estimates" | "deals" | "method"
+  >("automatic");
   const [bulkMode, setBulkMode] = useState<"import" | "assess">("import");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -263,7 +264,7 @@ export function Valuation({
   }
   return (
     <section className="valuation-page">
-      {tab !== "external" && tab !== "bulk" && (
+      {tab !== "automatic" && tab !== "external" && tab !== "bulk" && (
         <>
           <div className="valuation-window panel">
             <span className="valuation-window-icon">
@@ -326,6 +327,7 @@ export function Valuation({
         aria-label="Pesquisa de preços"
       >
         {[
+          ["automatic", "Automático grátis"],
           ["external", "Valores externos"],
           ["bulk", "Em lote"],
           ["estimates", "Estimativas"],
@@ -344,6 +346,7 @@ export function Valuation({
           </button>
         ))}
       </div>
+      {tab === 'automatic' && <div role="tabpanel" id="valuation-panel-automatic" aria-labelledby="valuation-tab-automatic"><FreePrices onProfile={onProfile}/></div>}
       {tab === "external" && (
         <div
           role="tabpanel"

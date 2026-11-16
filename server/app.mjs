@@ -14,6 +14,7 @@ import { dirname, resolve, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseState } from "../src/domain.ts";
 import { clubs } from "../src/data.ts";
+import { createFreeFeed } from "./free-feed.mjs";
 
 const scrypt = promisify(scryptCallback);
 const digest = (value) => createHash("sha256").update(value).digest("hex");
@@ -64,6 +65,7 @@ async function readBody(req) {
 
 export function createApp({
   databasePath = resolve(".data/mercado.sqlite"),
+  freeFeed = createFreeFeed(),
 } = {}) {
   mkdirSync(dirname(databasePath), { recursive: true });
   const db = new DatabaseSync(databasePath);
@@ -156,6 +158,10 @@ export function createApp({
         );
       };
       if (url.pathname === "/api/health") return json(200, { ok: true });
+      if (url.pathname === "/api/free-data" && req.method === "GET")
+        return json(200, await freeFeed.get());
+      if (url.pathname === "/api/free-data/refresh" && req.method === "POST")
+        return json(200, await freeFeed.refresh());
       if (url.pathname === "/api/auth/me" && req.method === "GET")
         return json(200, {
           user: user ? publicUser(user) : null,
