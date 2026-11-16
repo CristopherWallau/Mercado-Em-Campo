@@ -137,6 +137,24 @@ Referência com data futura, vencida pela validade definida pela equipe (padrão
 
 Referências, planos, critérios e avaliações são salvos no cenário da conta local ou no navegador do convidado e entram na exportação/importação JSON. Cenários antigos sem `recommendation` são migrados com os novos registros vazios; os dados anteriores são preservados. O cenário fictício mantém seu comportamento didático anterior. A pesquisa `comparaveis-ca-v1`, os negócios e suas fontes continuam disponíveis nas outras abas de Preços MC como pesquisa separada.
 
+## Piloto automático gratuito
+
+**Preços MC → Automático grátis** consulta uma base pública sem chave de API nem assinatura. `scripts/free-source.mjs` baixa os arquivos compactados de jogadores e operações do [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets), publicado sob CC0. Usa somente montantes noticiados das operações (`transfer_fee`), nascimento, posição e datas; descarta as colunas de cotação de mercado. A atribuição à base original continua visível. O snapshot incluído contém **384 operações de clubes brasileiros selecionados, até 06/07/2026**. O fornecedor [pausou as atualizações](https://github.com/dcaribou/transfermarkt-datasets/discussions/383); consultar hoje não significa obter dados atuais. Este piloto histórico fica separado do recorte estrito da última janela.
+
+`freeEstimate()` em `src/free-estimate.ts` seleciona operações da mesma posição, diferença de idade de até quatro anos e histórico de quatro anos até a data coberta. Exclui datas futuras, valores desconhecidos ou zero e operações do próprio jogador pela data de nascimento. Exige nascimento ou identidade externa para evitar auto comparação; nomes não são associados por aproximação. Seleciona até 15 jogadores distintos, ordenando por proximidade de idade e depois data, e exige pelo menos cinco para calcular mediana e percentis 25 e 75. O filtro de clubes usa nomes exatos, para não incluir Santos Laguna ou Atlético Madrid por engano. Na data de consulta, 74 dos 88 atletas têm amostra mínima; os demais ficam sem faixa. Não há cotação ou nota inventada para preencher lacunas.
+
+**É uma referência exploratória de operações, não uma previsão validada de valor individual.** A base não distingue consistentemente empréstimo de compra, participação adquirida ou bônus. Posições são as cadastradas no snapshot, não necessariamente as da data da operação. Não usa contrato, desempenho, salários ou inflação e não converte os montantes para reais. Por isso o piloto **não alimenta automaticamente as referências externas, a nota financeira, custos ou orçamento**. O teste temporal deixa as operações de 2026 fora do histórico de treino e exclui o próprio jogador; 59 de 60 casos têm amostra. O erro percentual absoluto mediano observado é **53,5%**, contra **60,0%** de uma mediana geral simples; erro absoluto mediano de €1,45 milhão. Esses resultados limitados aparecem na interface e ainda não sustentam alegações de precisão.
+
+O servidor oferece `GET /api/free-data` para a base e o estado da consulta, e `POST /api/free-data/refresh` para atualização solicitada na interface. Ao abrir o piloto, consulta a fonte em segundo plano se a última tentativa tem mais de 24 horas. A interface acompanha o progresso; solicitações simultâneas compartilham o mesmo trabalho e há intervalo mínimo de 30 segundos para nova tentativa manual. **A atualização automática depende do servidor rodando e do acesso ao piloto; não é uma tarefa agendada com o aplicativo fechado.** Downloads usam URLs fixas, limites de tamanho e tempo, validação de colunas e datas. Falha ou cobertura regressiva preserva a base anterior. A gravação do snapshot é atômica em `.data/free-transfers.json`; sem API disponível, a interface usa a cópia incluída no build para a apresentação.
+
+Para regenerar o snapshot publicado:
+
+```bash
+npm run data:free
+```
+
+O comando consulta a fonte e salva `src/content/free-transfers.json`. `npm run data:free -- --offline` reconstrói a partir dos CSV e README em `.data/free-source/`, sem rede. Apenas dados de teste sintéticos ficam nas fixtures; o snapshot publicado vem do download real. Antes de usar como estimador de contratação, precisamos enriquecer os dados com modalidade, direitos, contrato e desempenho, e avaliar o método em uma amostra independente mais ampla.
+
 ## Importação e avaliação em lote
 
 Em **Preços MC → Em lote**, importe um CSV/TSV ou cole células copiadas do Excel/Google Sheets. O botão **Baixar modelo vazio** exporta IDs, nomes e clubes do elenco ou dos 88 jogadores reais, com a coluna `valor` vazia. Não é preciso abrir cada perfil. A importação usa somente dados fornecidos pela equipe; ainda não há coleta automática de CIES ou TransferRoom.
@@ -193,6 +211,11 @@ src/scouting.css      # Interface da análise contextual
 src/BulkScouting.tsx  # Importação com prévia e avaliações em tabela
 src/bulk-import.ts    # CSV/TSV, associação, validação e aplicação atômica em lote
 src/bulk.css          # Interface das tabelas e importação em lote
+src/free-estimate.ts  # Faixa histórica por idade/posição e teste temporal
+src/FreePrices.tsx    # Consulta automática gratuita e comparáveis
+src/free-prices.css   # Interface do piloto histórico gratuito
+server/free-feed.mjs  # Cache e sincronização automática ao consultar o piloto
+scripts/free-source.mjs # Download, seleção e validação do histórico gratuito
 src/data.ts           # Catálogo, base fictícia preservada e clubes
 src/formations.ts     # Coordenadas e compatibilidade de posições
 src/domain.ts         # Regras, simulação e validação/migração JSON
