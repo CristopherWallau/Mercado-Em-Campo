@@ -107,6 +107,7 @@ export function ExternalReferenceForm({
             currency === "BRL" ? "" : String(data.get("fxSource") ?? "").trim(),
           updatedAt: new Date().toISOString(),
           entry: "manual",
+          ...(old?.externalName ? { externalName: old.externalName } : {}),
         };
         parseState({
           ...state,
@@ -739,7 +740,12 @@ export function RecommendationBreakdown({
                 {ref.provider} · {dateText(ref.asOf)} · {ref.rightsPct}% dos
                 direitos
               </p>
-              <p>Informado manualmente pela equipe. {ref.conditions}</p>
+              <p>
+                {ref.entry === "import"
+                  ? "Importado em lote pela equipe."
+                  : "Informado manualmente pela equipe."}{" "}
+                {ref.conditions}
+              </p>
               <a href={ref.source} target="_blank" rel="noreferrer">
                 Consultar fonte
                 <ExternalLink size={12} />
@@ -812,10 +818,12 @@ export function ExternalReferences({
   state,
   onReference,
   onProfile,
+  onBulk,
 }: {
   state: AppState;
   onReference: (p: Player) => void;
   onProfile: (p: Player) => void;
+  onBulk: (mode: "import" | "assess") => void;
 }) {
   const [selected, setSelected] = useState(players.find((p) => p.real)!.id);
   const entries = Object.entries(state.recommendation.references);
@@ -857,6 +865,19 @@ export function ExternalReferences({
               <ArrowRight size={14} />
             </button>
           </div>
+          <div className="external-bulk-buttons">
+            <button className="button primary" onClick={() => onBulk("import")}>
+              Importar vários jogadores
+              <ArrowRight size={14} />
+            </button>
+            <button
+              className="button secondary"
+              onClick={() => onBulk("assess")}
+            >
+              Avaliar em tabela
+              <ArrowRight size={14} />
+            </button>
+          </div>
         </div>
       </div>
       {entries.length ? (
@@ -871,7 +892,10 @@ export function ExternalReferences({
               <article className="panel" key={id}>
                 <div>
                   <span className="eyebrow">
-                    {r.provider} · REGISTRO MANUAL
+                    {r.provider} ·{" "}
+                    {r.entry === "import"
+                      ? "IMPORTADO EM LOTE"
+                      : "REGISTRO MANUAL"}
                   </span>
                   <h3>{p.name}</h3>
                   <strong>

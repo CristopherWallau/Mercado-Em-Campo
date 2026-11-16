@@ -17,7 +17,8 @@ export type ExternalReference = {
   fxDate: string | null;
   fxSource: string;
   updatedAt: string;
-  entry: "manual";
+  entry: "manual" | "import";
+  externalName?: string;
 };
 export type CostPlan = {
   transferFee: number | null;
@@ -288,7 +289,8 @@ export function parseRecommendation(input: unknown): RecommendationState {
       !bounded(r.rightsPct, 100, 1) ||
       !text(r.conditions, 1000) ||
       !r.conditions.trim() ||
-      r.entry !== "manual" ||
+      !["manual", "import"].includes(String(r.entry)) ||
+      (r.externalName !== undefined && !text(r.externalName, 200)) ||
       !timestamp(r.updatedAt) ||
       !nullable(r.rateToBrl, 1000) ||
       r.rateToBrl === 0 ||
@@ -320,7 +322,8 @@ export function parseRecommendation(input: unknown): RecommendationState {
       fxDate: r.fxDate as string | null,
       fxSource: r.fxSource,
       updatedAt: r.updatedAt,
-      entry: "manual",
+      entry: r.entry as ExternalReference["entry"],
+      ...(r.externalName ? { externalName: r.externalName as string } : {}),
     };
   }
   for (const [key, p] of Object.entries(input.plans)) {

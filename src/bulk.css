@@ -1,0 +1,341 @@
+.bulk-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+  padding-bottom: 25px;
+}
+.bulk-workspace .panel {
+  min-width: 0;
+  padding: 26px;
+}
+.bulk-heading {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+.bulk-heading > svg {
+  color: var(--green);
+  margin-top: 4px;
+}
+.bulk-heading h2 {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+.bulk-workspace p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.bulk-heading p {
+  margin-top: 9px;
+  max-width: 700px;
+}
+.bulk-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bulk-mode button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px 18px;
+  font-size: 12px;
+  background: var(--panel);
+}
+.bulk-mode button[aria-pressed="true"] {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--panel);
+}
+.bulk-workspace h3 {
+  font-size: 21px;
+  letter-spacing: -0.4px;
+  margin: 9px 0;
+  font-weight: 600;
+}
+.bulk-workspace label {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  min-width: 0;
+}
+.bulk-workspace label > span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+.bulk-workspace input:not([type="checkbox"]):not([type="file"]),
+.bulk-workspace select,
+.bulk-workspace textarea {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  margin-top: 8px;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+.bulk-workspace textarea {
+  resize: vertical;
+  line-height: 1.8;
+}
+.bulk-workspace input[type="checkbox"] {
+  accent-color: var(--green);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.bulk-template-row,
+.bulk-preview-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 22px;
+}
+.bulk-template-row > select {
+  width: auto;
+  margin: 0;
+  max-width: 100%;
+}
+.bulk-file {
+  position: relative;
+  display: inline-flex !important;
+  overflow: hidden;
+  cursor: pointer;
+}
+.bulk-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.bulk-file:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.bulk-paste-label textarea {
+  font-family: monospace;
+}
+.bulk-import-input .scouting-description {
+  margin-block: 15px;
+}
+.bulk-shared {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+}
+.bulk-shared summary {
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  line-height: 1.8;
+}
+.bulk-shared > label,
+.bulk-shared .form-grid {
+  margin-top: 20px;
+}
+.bulk-preview-actions {
+  margin-bottom: 0;
+}
+.bulk-preview-actions > span {
+  font-size: 10px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.bulk-preview-options,
+.bulk-fill-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-block: 22px;
+}
+.bulk-preview-options > label,
+.bulk-simulation > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.8;
+}
+.bulk-table-scroll {
+  width: 100%;
+  min-width: 0;
+  overflow: auto;
+  max-height: 650px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.bulk-table-scroll table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 760px;
+  text-align: left;
+}
+.bulk-table-scroll th {
+  padding: 14px;
+  color: var(--muted);
+  background: var(--soft);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.7px;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.bulk-table-scroll td {
+  padding: 14px;
+  font-size: 11px;
+  line-height: 1.7;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.bulk-table-scroll td > strong,
+.bulk-table-scroll td > small {
+  display: block;
+}
+.bulk-table-scroll td > small {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 4px;
+}
+.bulk-table-scroll td > select {
+  width: 220px;
+}
+.bulk-table-scroll td > input[type="number"] {
+  width: 80px !important;
+  margin-top: 0 !important;
+}
+.bulk-error {
+  color: #a34747;
+}
+.bulk-ok {
+  color: var(--green);
+}
+.bulk-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.bulk-simulation {
+  padding: 18px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 22px;
+}
+.bulk-simulation > p {
+  font-size: 11px;
+  margin-top: 8px;
+}
+.bulk-simulation > label:last-child:not(:first-child) {
+  display: block;
+  max-width: 420px;
+  margin-top: 16px;
+}
+.bulk-simulation > label > span {
+  display: block;
+  margin-block: 5px;
+}
+.bulk-apply {
+  display: flex;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 22px;
+}
+.bulk-apply p {
+  max-width: 530px;
+  font-size: 11px;
+}
+.bulk-notice {
+  padding: 16px 18px;
+  background: var(--accent-soft);
+  color: var(--green) !important;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.bulk-notice.error {
+  color: #a34747 !important;
+}
+.bulk-assessment-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: end;
+  margin-top: 22px;
+}
+.bulk-mode-description {
+  margin-top: 18px;
+}
+.bulk-fill-tools > label {
+  width: 140px;
+}
+.bulk-assessment-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 24px;
+}
+.bulk-assessment-footer > button {
+  align-self: flex-start;
+}
+.external-entry .external-bulk-buttons {
+  margin-top: 16px;
+  justify-content: flex-start;
+}
+@media (max-width: 700px) {
+  .bulk-workspace .panel {
+    padding: 20px;
+  }
+  .bulk-heading {
+    gap: 12px;
+  }
+  .bulk-heading > div {
+    min-width: 0;
+  }
+  .bulk-heading h2 {
+    font-size: 21px;
+  }
+  .bulk-template-row > *,
+  .bulk-preview-actions > button {
+    width: 100% !important;
+  }
+  .bulk-workspace .form-grid,
+  .bulk-assessment-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bulk-shared {
+    padding: 14px;
+  }
+  .bulk-preview .panel-heading,
+  .bulk-assessment .panel-heading {
+    align-items: flex-start;
+  }
+  .bulk-preview .panel-heading h2,
+  .bulk-assessment .panel-heading h2 {
+    font-size: 20px;
+    line-height: 1.5;
+  }
+  .bulk-apply > button,
+  .bulk-assessment-footer > button {
+    width: 100%;
+  }
+  .bulk-mode button {
+    flex: 1;
+    padding-inline: 12px;
+  }
+}

@@ -1396,6 +1396,12 @@ export default function App() {
           {view === "valuation" && (
             <Valuation
               state={state}
+              selectedSlot={selectedSlot}
+              onBatch={(next) => {
+                setState(parseState(next));
+                setToast("Atualização em lote salva.");
+              }}
+              onStrategy={() => setModal({ type: "strategy" })}
               onReference={(player) => setModal({ type: "external", player })}
               initialTarget={valuationTarget}
               onProfile={openProfile}
@@ -1964,12 +1970,13 @@ export default function App() {
               só permanece no cenário fictício.
             </p>
             <p>
-              Referências CIES, TransferRoom ou de outra fonte são cadastradas
-              manualmente com data e condições. O app não executa esses modelos
-              e não verifica os valores junto ao fornecedor. A referência não
-              substitui o preço pedido: a simulação só muda de custo quando a
-              equipe cadastra um plano. O valor da equipe é uma opinião
-              separada.
+              Referências CIES, TransferRoom ou de outra fonte podem ser
+              cadastradas por jogador ou importadas em lote, com data e
+              condições. O app não executa esses modelos e não verifica os
+              valores junto ao fornecedor. A referência não substitui o preço
+              pedido: a simulação só muda de custo quando a equipe cadastra um
+              plano ou escolhe criar uma hipótese de custo na importação. O
+              valor da equipe é uma opinião separada.
             </p>
             <h3>Jogadores reais e fontes</h3>
             <p>

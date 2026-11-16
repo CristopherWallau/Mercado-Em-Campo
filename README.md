@@ -137,6 +137,20 @@ Referência com data futura, vencida pela validade definida pela equipe (padrão
 
 Referências, planos, critérios e avaliações são salvos no cenário da conta local ou no navegador do convidado e entram na exportação/importação JSON. Cenários antigos sem `recommendation` são migrados com os novos registros vazios; os dados anteriores são preservados. O cenário fictício mantém seu comportamento didático anterior. A pesquisa `comparaveis-ca-v1`, os negócios e suas fontes continuam disponíveis nas outras abas de Preços MC como pesquisa separada.
 
+## Importação e avaliação em lote
+
+Em **Preços MC → Em lote**, importe um CSV/TSV ou cole células copiadas do Excel/Google Sheets. O botão **Baixar modelo vazio** exporta IDs, nomes e clubes do elenco ou dos 88 jogadores reais, com a coluna `valor` vazia. Não é preciso abrir cada perfil. A importação usa somente dados fornecidos pela equipe; ainda não há coleta automática de CIES ou TransferRoom.
+
+Para importar referências, inclua `id` ou `jogador` e `valor`, ou uma faixa em `valor_min` e `valor_max`. Data, fonte, fornecedor, moeda, direitos e condições podem ser informados uma vez na tela. Informações presentes na linha prevalecem sobre esses dados comuns. O reconhecimento usa ID ou nome exato, desconsiderando acentos; `clube` resolve homônimos. Nomes diferentes podem ser associados ao catálogo na prévia, e o nome externo fica salvo para reconhecer importações seguintes. Jogadores fora do catálogo não são criados automaticamente.
+
+Selecione explicitamente a unidade (milhões ou unidades) e o formato numérico (brasileiro ou inglês), e confira os valores na prévia paginada. Números com sufixos como `20M` precisam ser normalizados na planilha. CSV com vírgula ou ponto e vírgula, TSV, aspas e células multilinha são aceitos; o limite é 2 MB e 10 mil linhas por arquivo. O app marca linhas sem associação ou com dados inválidos. Aplique somente as linhas selecionadas. Atualizar registros existentes exige marcar a opção correspondente; linhas duplicadas do mesmo jogador não podem ser aplicadas juntas. A validação ocorre antes de salvar o lote inteiro, evitando alterações parciais.
+
+Custos podem vir em `taxa` e `despesas` (na unidade monetária escolhida, sempre em reais para o plano), e `salario_mil` (**R$ mil por mês**, independentemente da unidade das outras colunas). `fonte_custo` e `nota_custo` registram a origem do plano. Campos de custo vazios preservam valores anteriores ou ficam desconhecidos; não viram zero. Importar uma referência externa não modifica o custo de contratação por padrão. A opção **Criar hipótese de custo pela referência central** permite simular taxa igual ao valor central convertido, mediante despesas iniciais explicitamente definidas pela equipe e referência válida para 100% dos direitos. O plano é rotulado como hipótese, sem alegar preço pedido ou custo confirmado; salário não é inventado.
+
+Em **Avaliar em tabela**, escolha uma vaga e preencha as notas dos candidatos na mesma tela, com justificativa e fonte comuns às linhas selecionadas. Editar uma nota seleciona a linha. É possível aplicar uma nota comum explicitamente definida pela equipe às linhas selecionadas. Há três modos: critérios atuais, nota da equipe + valor/custo (70/30), ou somente nota da equipe (100%). Os dois modos simplificados **alteram os pesos ativos do cenário inteiro ao salvar**; as notas dos outros critérios ficam guardadas. Dados ausentes permanecem pendentes e as restrições de contratação continuam independentes da nota.
+
+As referências importadas ficam identificadas como **Importado em lote**, persistem no cenário da conta ou do convidado e entram na exportação JSON. Uma alteração posterior pelo formulário individual passa a ser identificada como registro manual, preservando a associação do nome externo. O próximo passo para atualização sem arquivos é conectar um fornecedor com acesso disponível; o importador não elimina essa dependência de dados.
+
 ## Verificação
 
 ```bash
@@ -176,6 +190,9 @@ src/valuation.css     # Interface da pesquisa de preços
 src/recommendation.ts # Referência externa, plano, nota contextual e validação
 src/Scouting.tsx      # Formulários, critérios e explicação da recomendação
 src/scouting.css      # Interface da análise contextual
+src/BulkScouting.tsx  # Importação com prévia e avaliações em tabela
+src/bulk-import.ts    # CSV/TSV, associação, validação e aplicação atômica em lote
+src/bulk.css          # Interface das tabelas e importação em lote
 src/data.ts           # Catálogo, base fictícia preservada e clubes
 src/formations.ts     # Coordenadas e compatibilidade de posições
 src/domain.ts         # Regras, simulação e validação/migração JSON

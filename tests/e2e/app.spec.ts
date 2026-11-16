@@ -3,6 +3,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import { initialState } from "../../src/domain";
 import type { AppState } from "../../src/domain";
 import { readFile } from "node:fs/promises";
+import { players } from "../../src/data";
 
 async function guest(page: Page, scenario?: AppState) {
   if (scenario)
@@ -42,6 +43,157 @@ function nav(page: Page, info: TestInfo) {
         : "Navegação principal",
   });
 }
+
+test("importação em lote e avaliação em tabela salvam vários jogadores sem perfis individuais", async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Preços MC", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Importar vários jogadores" }).click();
+  await page
+    .getByLabel("Dados da planilha", { exact: true })
+    .fill("jogador;valor\nCarlos Vinicius;20\nVitor Roque;30\nDesconhecido;99");
+  await page
+    .getByLabel("Data comum da avaliação", { exact: true })
+    .fill("2026-11-15");
+  await page
+    .getByLabel("Fonte comum dos valores", { exact: true })
+    .fill("https://example.org/bulk-test-only");
+  await page
+    .getByLabel("Condições comuns da avaliação", { exact: true })
+    .fill("Fixture sintética dos testes, sem cotação real.");
+  await page
+    .getByRole("button", { name: "Conferir importação", exact: true })
+    .click();
+  await expect(page.locator(".bulk-preview")).toContainText(
+    "3 linhas · 2 válidas · 2 selecionadas",
+  );
+  await expect(
+    page.getByLabel("Selecionar linha 4", { exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Aplicar 2 linhas", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "2 linhas aplicadas" }),
+  ).toBeVisible();
+  const snapshot = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("mercado-em-campo:v1:guest")!),
+  );
+  expect(Object.keys(snapshot.recommendation.references)).toHaveLength(2);
+  expect(Object.keys(snapshot.recommendation.plans)).toHaveLength(0);
+  expect(
+    snapshot.recommendation.references["gremio-carlos-vinicius"],
+  ).toMatchObject({ low: 20, entry: "import", provider: "Outro" });
+  const budget = snapshot.budget;
+  await page
+    .getByRole("button", { name: "Avaliar em tabela", exact: true })
+    .click();
+  await page
+    .getByLabel("Vaga da avaliação em lote", { exact: true })
+    .selectOption("st");
+  await page
+    .getByLabel("Modo da avaliação em lote", { exact: true })
+    .selectOption("opinion");
+  await page
+    .getByLabel("Avaliação da equipe de Carlos Vinícius", { exact: true })
+    .fill("9");
+  await page
+    .getByLabel("Avaliação da equipe de Vitor Roque", { exact: true })
+    .fill("8");
+  await page
+    .getByLabel("Justificativa da avaliação em lote", { exact: true })
+    .fill(
+      "A equipe avaliou os candidatos nesta vaga. Dados sintéticos de teste.",
+    );
+  await page
+    .getByRole("button", { name: "Salvar 2 avaliações", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Avaliações em lote salvas" }),
+  ).toBeVisible();
+  const rows = page.locator(".bulk-assessment tbody tr");
+  await expect(rows.filter({ hasText: "Carlos Vinícius" })).toContainText(
+    "9,0",
+  );
+  await expect(rows.filter({ hasText: "Vitor Roque" })).toContainText("8,0");
+  await page.reload();
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("mercado-em-campo:v1:guest")!),
+  );
+  expect(saved.recommendation.policy.weights).toMatchObject({
+    opinion: 100,
+    financial: 0,
+  });
+  expect(
+    Object.values(saved.recommendation.assessments)
+      .map((a: any) => a.opinion)
+      .sort(),
+  ).toEqual([8, 9]);
+  expect(Object.keys(saved.recommendation.references)).toHaveLength(2);
+  expect(saved.budget).toBe(budget);
+  expect(errors).toEqual([]);
+});
+
+test("modelo vazio, upload TSV e prévia paginada funcionam em telas estreitas", async ({
+  page,
+}, info) => {
+  await guest(page);
+  if (info.project.name === "mobile")
+    await page.setViewportSize({ width: 320, height: 740 });
+  await nav(page, info)
+    .getByRole("button", { name: "Preços MC", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Em lote", exact: true }).click();
+  await page.getByLabel("Escopo do modelo CSV").selectOption("all");
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar modelo vazio" }).click();
+  const download = await downloading;
+  const template = await readFile((await download.path())!, "utf8");
+  expect(template).toContain('"id";"jogador";"clube";"valor"');
+  expect(
+    template
+      .split("\r\n")
+      .slice(1)
+      .every((line) => line.endsWith(';""')),
+  ).toBe(true);
+  const real = players.filter((p) => p.real);
+  const tsv = "id\tvalor\n" + real.map((p) => `${p.id}\t20`).join("\n");
+  await page
+    .getByLabel("Importar planilha de referências")
+    .setInputFiles({
+      name: "test-only.tsv",
+      mimeType: "text/tab-separated-values",
+      buffer: Buffer.from(tsv),
+    });
+  await page
+    .getByLabel("Data comum da avaliação", { exact: true })
+    .fill("2026-11-15");
+  await page
+    .getByLabel("Fonte comum dos valores", { exact: true })
+    .fill("https://example.org/bulk-test-only");
+  await page
+    .getByRole("button", { name: "Conferir importação", exact: true })
+    .click();
+  await expect(page.locator(".bulk-preview tbody tr")).toHaveCount(25);
+  await page
+    .getByRole("button", { name: "Próxima página", exact: true })
+    .click();
+  await expect(page.locator(".bulk-pagination")).toContainText("Página 2");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page
+    .getByLabel("Data comum da avaliação", { exact: true })
+    .fill("2026-11-14");
+  await expect(page.locator(".bulk-preview")).toHaveCount(0);
+});
 
 test("orçamento e estrangeiros recalculam o pódio e persistem", async ({
   page,

@@ -26,6 +26,7 @@ import type { ResearchDeal, Target } from "./valuation";
 import { dateText, Dialog, money } from "./ui";
 import type { AppState } from "./domain";
 import { ExternalReferences } from "./Scouting";
+import { BulkScouting } from "./BulkScouting";
 
 const kindLabels = {
   permanent: "Compra definitiva",
@@ -179,12 +180,18 @@ export function ValuationCard({
 export function Valuation({
   state,
   onReference,
+  onBatch,
+  onStrategy,
+  selectedSlot,
   initialTarget,
   onProfile,
   onEvaluate,
 }: {
   state: AppState;
   onReference: (p: Player) => void;
+  onBatch: (s: AppState) => void;
+  onStrategy: () => void;
+  selectedSlot: string;
   initialTarget?: string;
   onProfile: (p: Player) => void;
   onEvaluate: (p: Player, source: string) => void;
@@ -195,9 +202,10 @@ export function Valuation({
       ? initialTarget!
       : targets[0].id,
   );
-  const [tab, setTab] = useState<"external" | "estimates" | "deals" | "method">(
-    "external",
-  );
+  const [tab, setTab] = useState<
+    "external" | "bulk" | "estimates" | "deals" | "method"
+  >("external");
+  const [bulkMode, setBulkMode] = useState<"import" | "assess">("import");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [showOutside, setShowOutside] = useState(false);
@@ -255,7 +263,7 @@ export function Valuation({
   }
   return (
     <section className="valuation-page">
-      {tab !== "external" && (
+      {tab !== "external" && tab !== "bulk" && (
         <>
           <div className="valuation-window panel">
             <span className="valuation-window-icon">
@@ -319,6 +327,7 @@ export function Valuation({
       >
         {[
           ["external", "Valores externos"],
+          ["bulk", "Em lote"],
           ["estimates", "Estimativas"],
           ["deals", "Negociações"],
           ["method", "Como calculamos"],
@@ -345,6 +354,26 @@ export function Valuation({
             state={state}
             onReference={onReference}
             onProfile={onProfile}
+            onBulk={(mode) => {
+              setBulkMode(mode);
+              setTab("bulk");
+            }}
+          />
+        </div>
+      )}
+      {tab === "bulk" && (
+        <div
+          role="tabpanel"
+          id="valuation-panel-bulk"
+          aria-labelledby="valuation-tab-bulk"
+        >
+          <BulkScouting
+            key={bulkMode}
+            initialMode={bulkMode}
+            state={state}
+            selectedSlot={selectedSlot}
+            onApply={onBatch}
+            onStrategy={onStrategy}
           />
         </div>
       )}

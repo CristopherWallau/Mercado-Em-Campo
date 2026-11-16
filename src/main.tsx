@@ -12,6 +12,7 @@ import "./styles.css";
 import "./modern.css";
 import "./valuation.css";
 import "./scouting.css";
+import "./bulk.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
