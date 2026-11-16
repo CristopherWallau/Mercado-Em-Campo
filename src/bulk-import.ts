@@ -88,8 +88,8 @@ function column(s: string) {
   );
 }
 
-export function readDelimited(input: string): string[][] {
-  if (input.length > 2_000_000) throw Error("Use um arquivo de até 2 MB.");
+export function readDelimited(input: string, limits = {maxChars:2_000_000,maxRows:10_000}): string[][] {
+  if (input.length > limits.maxChars) throw Error("Arquivo maior que o limite permitido.");
   const text = input.replace(/^\uFEFF/, "");
   const first = text.split(/\r?\n/)[0];
   const counts = [",", ";", "\t"]
@@ -144,7 +144,7 @@ export function readDelimited(input: string): string[][] {
       row = [];
       cell = "";
       afterQuote = false;
-      if (rows.length > 10001)
+      if (rows.length > limits.maxRows + 1)
         throw Error("Use até 10 mil linhas por importação.");
       continue;
     }
@@ -155,7 +155,7 @@ export function readDelimited(input: string): string[][] {
   if (quoted) throw Error("Há aspas sem fechamento na planilha.");
   row.push(cell.trim());
   if (row.some(Boolean)) rows.push(row);
-  if (rows.length > 10001) throw Error("Use até 10 mil linhas por importação.");
+  if (rows.length > limits.maxRows + 1) throw Error("Número de linhas acima do limite permitido.");
   if (rows.length < 2)
     throw Error("Inclua um cabeçalho e pelo menos uma linha de dados.");
   return rows;
