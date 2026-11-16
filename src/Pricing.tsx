@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -27,7 +27,7 @@ import { dateText, Dialog, money } from "./ui";
 import type { AppState } from "./domain";
 import { ExternalReferences } from "./Scouting";
 import { BulkScouting } from "./BulkScouting";
-import {FreePrices} from './FreePrices';
+const FreePrices=lazy(()=>import('./FreePrices').then(module=>({default:module.FreePrices})));
 
 const kindLabels = {
   permanent: "Compra definitiva",
@@ -346,7 +346,7 @@ export function Valuation({
           </button>
         ))}
       </div>
-      {tab === 'automatic' && <div role="tabpanel" id="valuation-panel-automatic" aria-labelledby="valuation-tab-automatic"><FreePrices onProfile={onProfile}/></div>}
+      {tab === 'automatic' && <div role="tabpanel" id="valuation-panel-automatic" aria-labelledby="valuation-tab-automatic"><Suspense fallback={<p className="scouting-description" role="status">Carregando base gratuita…</p>}><FreePrices onProfile={onProfile}/></Suspense></div>}
       {tab === "external" && (
         <div
           role="tabpanel"

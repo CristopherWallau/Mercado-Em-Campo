@@ -102,6 +102,7 @@ export function freeEstimate(
   const candidates = data.deals
     .filter(
       (d) =>
+        (!!target.birthDate || !!excludePlayerId) &&
         d.date <= cutoff &&
         d.date >= start &&
         d.position === target.position &&
