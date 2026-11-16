@@ -4,7 +4,7 @@ import { initialState } from "../../src/domain";
 import type { AppState } from "../../src/domain";
 import { readFile } from "node:fs/promises";
 import { players } from "../../src/data";
-import freeData from "../../src/content/free-transfers.json";
+import freeData from "../../src/content/free-transfers.json" with {type:'json'};
 
 test("piloto gratuito calcula em lote, mostra evidências e preserva o cenário", async ({
   page,
