@@ -11,6 +11,7 @@ import "@fontsource/barlow-condensed/latin-700.css";
 import "./styles.css";
 import "./modern.css";
 import "./valuation.css";
+import "./scouting.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

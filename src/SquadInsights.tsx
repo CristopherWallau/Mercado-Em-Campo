@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import type { AppState } from "./domain";
 import { currentPlayers, findPlayer, playerScore } from "./domain";
-import { Avatar, ClubBadge, scoreText } from "./ui";
+import { Avatar, ClubBadge, gradeText } from "./ui";
 import { clubs, players } from "./data";
 
 export function SquadInsights({
@@ -26,7 +26,8 @@ export function SquadInsights({
   const club = clubs.find((c) => c.id === state.clubId)!;
   const active = currentPlayers(state);
   const reserve = state.squadIds.length - active.length;
-  const top = [...active]
+  const top = active
+    .filter((p) => !p.real || !!state.evaluations[p.id])
     .sort((a, b) => playerScore(b, state) - playerScore(a, state))
     .slice(0, 3);
   const groups = [
@@ -106,12 +107,20 @@ export function SquadInsights({
                 {p.position} ·{" "}
                 {state.evaluations[p.id]
                   ? "Com sua avaliação"
-                  : "Nota de demonstração"}
+                  : p.real
+                    ? "Ainda não avaliado"
+                    : "Nota de demonstração"}
               </small>
             </span>
-            <b>{scoreText(playerScore(p, state))}</b>
+            <b>{gradeText(p, state)}</b>
           </button>
         ))}
+        {!top.length && (
+          <p className="scouting-description">
+            Avalie os jogadores no perfil para gerar os destaques da sua
+            análise.
+          </p>
+        )}
         <button className="insights-text-link" onClick={onEvaluations}>
           Abrir caderno de avaliações
           <ArrowRight size={14} />

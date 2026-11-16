@@ -2,6 +2,14 @@ import { players, slots, clubs } from "./data.ts";
 import type { Player } from "./data.ts";
 import { compatible, formations, getSlots } from "./formations.ts";
 import type { Formation } from "./formations.ts";
+import {
+  emptyRecommendation,
+  parseRecommendation,
+  plannedOutlay,
+  contextualRecommendation,
+  costPlan,
+} from "./recommendation.ts";
+import type { RecommendationState } from "./recommendation.ts";
 export type Evaluation = {
   grade: number;
   marketValue: number;
@@ -29,6 +37,7 @@ export type AppState = {
   evaluations: Record<string, Evaluation>;
   favorites: string[];
   transfers: Transfer[];
+  recommendation: RecommendationState;
 };
 export const STORAGE_KEY = "mercado-em-campo:v1";
 export const findPlayer = (id: string): Player => {
@@ -45,6 +54,7 @@ export const foreignCount = (state: AppState) =>
   currentPlayers(state).filter(isForeign).length;
 export const playerScore = (player: Player, state: AppState) => {
   const evaluation = state.evaluations[player.id];
+  if (player.real) return evaluation?.grade ?? 0;
   return evaluation
     ? Number((player.score * 0.55 + evaluation.grade * 0.45).toFixed(2))
     : player.score;
@@ -52,7 +62,7 @@ export const playerScore = (player: Player, state: AppState) => {
 export const ownValue = (player: Player, state: AppState) =>
   state.evaluations[player.id]?.marketValue ?? player.baseValue;
 export const acquisitionCost = (state: AppState, player: Player) =>
-  state.squadIds.includes(player.id) ? 0 : player.estimatedFee;
+  plannedOutlay(state, player);
 export function initialState(clubId = "demo"): AppState {
   const roster = players.filter((p) => p.clubId === clubId);
   const state: AppState = {
@@ -86,6 +96,7 @@ export function initialState(clubId = "demo"): AppState {
     evaluations: {},
     favorites: [],
     transfers: [],
+    recommendation: emptyRecommendation(),
   };
   return clubId === "demo" ? state : arrangeFormation(state, "4-3-3");
 }
@@ -101,13 +112,20 @@ export const eligibility = (
     ? findPlayer(state.lineup[slotId])
     : null;
   const reasons: string[] = [];
+  const wageCap = state.recommendation.policy.monthlyWageCapThousands;
+  if (!state.squadIds.includes(candidate.id) && wageCap !== null) {
+    const wage = costPlan(state, candidate.id)?.monthlyWageThousands;
+    if (wage === null || wage === undefined)
+      reasons.push("Salário não informado para o teto definido");
+    else if (wage > wageCap) reasons.push("Acima do teto salarial por jogador");
+  }
   if (candidate.country === "--") reasons.push("País não confirmado na fonte");
   if (!compatible(candidate, slot)) reasons.push("Posição incompatível");
   if (Object.values(state.lineup).includes(candidate.id))
     reasons.push("Já está escalado");
   if (
-    Math.round(acquisitionCost(state, candidate) * 100) >
-    Math.round(state.budget * 100)
+    Math.round(acquisitionCost(state, candidate) * 1e8) >
+    Math.round(state.budget * 1e8)
   )
     reasons.push("Acima do orçamento");
   if (
@@ -130,15 +148,25 @@ export const recommendations = (state: AppState, slotId: string) => {
         (p.id === state.lineup[slotId] ||
           !Object.values(state.lineup).includes(p.id)),
     )
-    .map((player) => ({
-      player,
-      reasons: eligibility(state, slotId, player),
-      score: playerScore(player, state),
-      current: player.id === state.lineup[slotId],
-    }))
+    .map((player) => {
+      const analysis = player.real
+        ? contextualRecommendation(state, slotId, player)
+        : null;
+      return {
+        player,
+        reasons: eligibility(state, slotId, player),
+        analysis,
+        score: player.real
+          ? (analysis!.score ?? 0)
+          : playerScore(player, state),
+        current: player.id === state.lineup[slotId],
+      };
+    })
     .sort(
       (a, b) =>
         Number(a.reasons.length > 0) - Number(b.reasons.length > 0) ||
+        Number(b.analysis?.score !== null && !!b.analysis) -
+          Number(a.analysis?.score !== null && !!a.analysis) ||
         b.score - a.score ||
         Number(b.current) - Number(a.current) ||
         acquisitionCost(state, a.player) - acquisitionCost(state, b.player),
@@ -157,7 +185,7 @@ export const transferPlayer = (
   const fee = acquisitionCost(state, player);
   return {
     ...state,
-    budget: Number((state.budget - fee).toFixed(2)),
+    budget: Number((state.budget - fee).toFixed(8)),
     squadIds: [...new Set([...state.squadIds, playerId])],
     lineup: { ...state.lineup, [slotId]: playerId },
     transfers: [
@@ -372,6 +400,7 @@ export const parseState = (input: unknown): AppState => {
     evaluations,
     favorites: [...new Set(input.favorites as string[])],
     transfers,
+    recommendation: parseRecommendation(input.recommendation),
   };
   if (foreignCount(state) > state.foreignLimit) return fail();
   return state;

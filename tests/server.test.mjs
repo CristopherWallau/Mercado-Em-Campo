@@ -57,10 +57,29 @@ test("cadastro, sessão, perfil, cenário, senha e logout com isolamento", async
   assert.equal(update.data.user.favoriteClub, "gremio");
   const state = initialState("inter");
   state.budget = 0;
+  state.recommendation.references["inter-alerrandro"] = {
+    provider: "Outro",
+    low: 10,
+    high: 12,
+    currency: "BRL",
+    asOf: "2026-11-15",
+    source: "https://example.org/fixture",
+    rightsPct: 100,
+    conditions: "Fixture da API; não é cotação real.",
+    rateToBrl: 1,
+    fxDate: null,
+    fxSource: "",
+    updatedAt: "2026-11-15T12:00:00Z",
+    entry: "manual",
+  };
   const saved = await request("/scenario", "PUT", state, signup.cookie);
   assert.equal(saved.res.status, 200);
   const recovered = await request("/auth/me", "GET", null, signup.cookie);
   assert.equal(recovered.data.scenario.budget, 0);
+  assert.equal(
+    recovered.data.scenario.recommendation.references["inter-alerrandro"].high,
+    12,
+  );
   const second = await request("/auth/register", "POST", {
     ...account,
     email: "outro@exemplo.com",

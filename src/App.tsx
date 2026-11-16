@@ -63,6 +63,13 @@ import { PlayerProfile } from "./PlayerProfile";
 import { Market } from "./Market";
 import { SquadInsights } from "./SquadInsights";
 import { Valuation } from "./Pricing";
+import {
+  ExternalReferenceForm,
+  CostPlanForm,
+  AssessmentForm,
+  StrategyForm,
+} from "./Scouting";
+import { assessmentKey, planKey, costOrigin } from "./recommendation";
 import type { Preferences } from "./Settings";
 import {
   Avatar,
@@ -73,6 +80,7 @@ import {
   EvaluationForm,
   money,
   scoreText,
+  gradeText,
 } from "./ui";
 
 type View =
@@ -89,7 +97,9 @@ type Modal =
   | { type: "swap"; player: Player }
   | { type: "rules" | "help" | "reset" }
   | { type: "import"; data: AppState }
-  | { type: "club"; clubId: string };
+  | { type: "club"; clubId: string }
+  | { type: "external" | "plan" | "contextual"; player: Player }
+  | { type: "strategy" };
 const localKey = (user: User) => `${STORAGE_KEY}:${user.id}`;
 function loadLocal(user: User): AppState {
   try {
@@ -387,6 +397,10 @@ export default function App() {
   )!.position;
   const ranked = recommendations(state, selectedSlot);
   const eligible = ranked.filter((r) => !r.reasons.length);
+  const podiumEligible =
+    state.clubId === "demo"
+      ? eligible
+      : eligible.filter((r) => r.analysis?.score !== null);
   const blocked = ranked.filter((r) => r.reasons.length);
   const bench = state.squadIds
     .filter((id) => !Object.values(state.lineup).includes(id))
@@ -406,8 +420,13 @@ export default function App() {
           ),
         ),
     );
-  const score = active.length
-    ? active.reduce((n, p) => n + playerScore(p, state), 0) / active.length
+  const gradedActive =
+    state.clubId === "demo"
+      ? active
+      : active.filter((p) => !!state.evaluations[p.id]);
+  const score = gradedActive.length
+    ? gradedActive.reduce((n, p) => n + playerScore(p, state), 0) /
+      gradedActive.length
     : 0;
   const evaluations = Object.entries(state.evaluations).filter(
     ([id]) => !!findPlayer(id).real === (state.clubId !== "demo"),
@@ -714,8 +733,12 @@ export default function App() {
                 <Metric
                   icon={Star}
                   label="Nota média do time"
-                  value={scoreText(score)}
-                  detail={`${active.length} de 11 atletas escalados`}
+                  value={gradedActive.length ? scoreText(score) : "—"}
+                  detail={
+                    state.clubId === "demo"
+                      ? `${active.length} de 11 atletas escalados`
+                      : `${gradedActive.length} de ${active.length} titulares avaliados`
+                  }
                 />
                 <Metric
                   icon={ArrowUpRight}
@@ -736,6 +759,15 @@ export default function App() {
               starter={!!profileSlot}
               owned={state.squadIds.includes(profilePlayer.id)}
               reasons={eligibility(state, selectedSlot, profilePlayer)}
+              slotId={selectedSlot}
+              onReference={() =>
+                setModal({ type: "external", player: profilePlayer })
+              }
+              onPlan={() => setModal({ type: "plan", player: profilePlayer })}
+              onAssessment={() =>
+                setModal({ type: "contextual", player: profilePlayer })
+              }
+              onStrategy={() => setModal({ type: "strategy" })}
               onResearch={() => {
                 setValuationTarget(
                   profilePlayer.position === "CA"
@@ -855,7 +887,7 @@ export default function App() {
                               </b>
                               {p && (
                                 <span className="pitch-score">
-                                  {scoreText(playerScore(p, state))}
+                                  {gradeText(p, state)}
                                 </span>
                               )}
                             </span>
@@ -934,8 +966,7 @@ export default function App() {
                               <Avatar player={p} />
                               <strong>{p.name}</strong>
                               <span>
-                                {p.position} ·{" "}
-                                {scoreText(playerScore(p, state))}
+                                {p.position} · {gradeText(p, state)}
                               </span>
                             </button>
                             <button
@@ -1047,10 +1078,29 @@ export default function App() {
                     <div className="recommendation-summary">
                       <Sparkles size={18} />
                       <p>
-                        {eligible[0]?.current ? (
+                        {state.clubId !== "demo" &&
+                        !eligible.some((r) => r.analysis?.score !== null) ? (
                           <>
-                            <strong>Manter é a melhor jogada.</strong> Nenhuma
-                            opção viável supera a nota do titular.
+                            <strong>Análises ainda incompletas.</strong>{" "}
+                            Complete os critérios para gerar um ranking. As
+                            opções abaixo seguem por permanência e menor custo.
+                          </>
+                        ) : eligible[0]?.current ? (
+                          <>
+                            {state.clubId === "demo" ? (
+                              <>
+                                <strong>Manter é a melhor jogada.</strong>{" "}
+                                Nenhuma opção viável supera a nota do titular.
+                              </>
+                            ) : (
+                              <>
+                                <strong>
+                                  O titular lidera as análises completas.
+                                </strong>{" "}
+                                Compare os critérios e complete as avaliações
+                                pendentes antes de decidir.
+                              </>
+                            )}
                           </>
                         ) : eligible.length ? (
                           <>
@@ -1065,41 +1115,67 @@ export default function App() {
                         )}
                       </p>
                     </div>
-                    <div
-                      className="visual-podium"
-                      aria-label="Três melhores opções viáveis"
-                    >
-                      {[1, 0, 2].map((i) => {
-                        const r = eligible[i];
-                        return r ? (
-                          <div
-                            className={`podium-place place-${i + 1}`}
-                            key={r.player.id}
-                          >
-                            <Avatar player={r.player} />
-                            <div className="podium-block">
-                              <span className="rating-star">
-                                <img src="/figma/rating-star.svg" alt="" />
-                                <b>{scoreText(r.score)}</b>
-                              </span>
-                              <strong>{r.player.name}</strong>
-                              <small>{i + 1}º LUGAR</small>
+                    {state.clubId !== "demo" && (
+                      <div className="contextual-podium-tools">
+                        <button
+                          className="button secondary"
+                          onClick={() => setModal({ type: "strategy" })}
+                        >
+                          <SlidersHorizontal size={15} />
+                          Critérios da recomendação
+                        </button>
+                        <p>
+                          Nota contextual para {selectedPosition}. Restrições de
+                          contratação são verificadas separadamente.
+                        </p>
+                      </div>
+                    )}
+                    {(state.clubId === "demo" ||
+                      eligible.some((r) => r.analysis?.score !== null)) && (
+                      <div
+                        className="visual-podium"
+                        aria-label="Três melhores opções viáveis"
+                      >
+                        {[1, 0, 2].map((i) => {
+                          const r = podiumEligible[i];
+                          return r ? (
+                            <div
+                              className={`podium-place place-${i + 1}`}
+                              key={r.player.id}
+                            >
+                              <Avatar player={r.player} />
+                              <div className="podium-block">
+                                <span className="rating-star">
+                                  <img src="/figma/rating-star.svg" alt="" />
+                                  <b>
+                                    {r.analysis && r.analysis.score === null
+                                      ? "—"
+                                      : scoreText(r.score)}
+                                  </b>
+                                </span>
+                                <strong>{r.player.name}</strong>
+                                <small>{i + 1}º LUGAR</small>
+                              </div>
                             </div>
-                          </div>
-                        ) : (
-                          <div
-                            className={`podium-place place-${i + 1} podium-empty-place`}
-                            key={i}
-                          >
-                            <span>
-                              Sem opção
-                              <br />
-                              viável
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          ) : (
+                            <div
+                              className={`podium-place place-${i + 1} podium-empty-place`}
+                              key={i}
+                            >
+                              <span>
+                                {state.clubId === "demo"
+                                  ? "Sem opção"
+                                  : "Sem nota"}
+                                <br />
+                                {state.clubId === "demo"
+                                  ? "viável"
+                                  : "completa"}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                     <div className="podium-list">
                       {eligible.slice(0, 3).map((r, i) => (
                         <article
@@ -1126,10 +1202,44 @@ export default function App() {
                               </span>
                             </button>
                             <span className="score">
-                              {scoreText(r.score)}
-                              <small>nota demo + equipe</small>
+                              {r.analysis && r.analysis.score === null
+                                ? "—"
+                                : scoreText(r.score)}
+                              <small>
+                                {r.analysis
+                                  ? r.analysis.score === null
+                                    ? "Dados pendentes"
+                                    : "recomendação MC"
+                                  : "nota demo + equipe"}
+                              </small>
                             </span>
                           </div>
+                          {r.analysis && (
+                            <div className="candidate-explanation">
+                              <p>
+                                {r.analysis.score === null
+                                  ? `Pendente: ${r.analysis.missing.join(", ")}.`
+                                  : r.analysis.parts
+                                      .filter((c) => c.weight > 0)
+                                      .map(
+                                        (c) =>
+                                          `${c.label}: ${scoreText(c.value!)} (${Math.round(c.share * 100)}%)`,
+                                      )
+                                      .join(" · ")}
+                              </p>
+                              <button
+                                onClick={() =>
+                                  setModal({
+                                    type: "contextual",
+                                    player: r.player,
+                                  })
+                                }
+                              >
+                                Analisar para esta vaga
+                                <ArrowRight size={13} />
+                              </button>
+                            </div>
+                          )}
                           <div className="candidate-bottom">
                             <span>
                               <Wallet size={13} />
@@ -1177,7 +1287,9 @@ export default function App() {
                               <strong>{r.player.name}</strong>
                               <small>
                                 {money(acquisitionCost(state, r.player))} ·{" "}
-                                {scoreText(r.score)} pts
+                                {r.analysis && r.analysis.score === null
+                                  ? "sem nota contextual"
+                                  : `${scoreText(r.score)} pts`}
                               </small>
                             </button>
                             <div>
@@ -1258,7 +1370,7 @@ export default function App() {
                               {findPlayer(tr.inId).name}
                             </span>
                             <strong>
-                              {tr.fee ? money(tr.fee) : "Troca interna"}
+                              {tr.fee ? money(tr.fee) : "Sem custo inicial"}
                             </strong>
                           </div>
                         ))}
@@ -1283,6 +1395,8 @@ export default function App() {
           )}
           {view === "valuation" && (
             <Valuation
+              state={state}
+              onReference={(player) => setModal({ type: "external", player })}
               initialTarget={valuationTarget}
               onProfile={openProfile}
               onEvaluate={(player, source) =>
@@ -1486,6 +1600,125 @@ export default function App() {
           />
         </Dialog>
       )}
+      {modal?.type === "external" && (
+        <Dialog
+          title={`Referência externa · ${modal.player.name}`}
+          close={() => setModal(null)}
+          wide
+        >
+          <ExternalReferenceForm
+            state={state}
+            player={modal.player}
+            save={(reference) => {
+              setState({
+                ...state,
+                recommendation: {
+                  ...state.recommendation,
+                  references: {
+                    ...state.recommendation.references,
+                    [modal.player.id]: reference,
+                  },
+                },
+              });
+              setModal(null);
+              setToast("Referência externa registrada com fonte e data.");
+            }}
+            remove={() => {
+              const references = { ...state.recommendation.references };
+              delete references[modal.player.id];
+              setState({
+                ...state,
+                recommendation: { ...state.recommendation, references },
+              });
+              setModal(null);
+            }}
+          />
+        </Dialog>
+      )}
+      {modal?.type === "plan" && (
+        <Dialog
+          title={`Plano de contratação · ${modal.player.name}`}
+          close={() => setModal(null)}
+          wide
+        >
+          <CostPlanForm
+            state={state}
+            player={modal.player}
+            save={(plan) => {
+              setState({
+                ...state,
+                recommendation: {
+                  ...state.recommendation,
+                  plans: {
+                    ...state.recommendation.plans,
+                    [planKey(state, modal.player.id)]: plan,
+                  },
+                },
+              });
+              setModal(null);
+              setToast(
+                "Plano salvo. O orçamento passa a considerar o custo informado.",
+              );
+            }}
+            remove={() => {
+              const plans = { ...state.recommendation.plans };
+              delete plans[planKey(state, modal.player.id)];
+              setState({
+                ...state,
+                recommendation: { ...state.recommendation, plans },
+              });
+              setModal(null);
+            }}
+          />
+        </Dialog>
+      )}
+      {modal?.type === "contextual" && (
+        <Dialog
+          title={`Análise para a vaga · ${modal.player.name}`}
+          close={() => setModal(null)}
+          wide
+        >
+          <AssessmentForm
+            state={state}
+            slotId={selectedSlot}
+            player={modal.player}
+            save={(assessment) => {
+              setState({
+                ...state,
+                recommendation: {
+                  ...state.recommendation,
+                  assessments: {
+                    ...state.recommendation.assessments,
+                    [assessmentKey(state, selectedSlot, modal.player.id)]:
+                      assessment,
+                  },
+                },
+              });
+              setModal(null);
+              setToast("Análise contextual salva. O pódio foi recalculado.");
+            }}
+          />
+        </Dialog>
+      )}
+      {modal?.type === "strategy" && (
+        <Dialog
+          title="Critérios da recomendação"
+          close={() => setModal(null)}
+          wide
+        >
+          <StrategyForm
+            state={state}
+            save={(policy) => {
+              setState({
+                ...state,
+                recommendation: { ...state.recommendation, policy },
+              });
+              setModal(null);
+              setToast("Pesos e objetivo atualizados.");
+            }}
+          />
+        </Dialog>
+      )}
       {modal?.type === "rules" && (
         <Dialog title="Ajustar cenário" close={() => setModal(null)}>
           <form
@@ -1514,7 +1747,7 @@ export default function App() {
                 type="number"
                 min="0"
                 max="10000"
-                step="0.01"
+                step="any"
                 defaultValue={state.budget}
                 required
               />
@@ -1574,7 +1807,7 @@ export default function App() {
           </div>
           <div className="swap-totals">
             <div>
-              <span>Custo simulado</span>
+              <span>{costOrigin(state, modal.player)}</span>
               <strong>{money(acquisitionCost(state, modal.player))}</strong>
             </div>
             <div>
@@ -1597,7 +1830,9 @@ export default function App() {
             {selected ? `${selected.name} voltará ao banco. ` : ""}
             {state.squadIds.includes(modal.player.id)
               ? "Trocas dentro do elenco não consomem orçamento."
-              : "O custo é uma hipótese didática, não uma cotação ou oferta de transferência."}
+              : costOrigin(state, modal.player) === "Custo planejado"
+                ? "O desembolso usa a taxa e as despesas iniciais cadastradas pela equipe. Despesas desconhecidas ainda não estão incluídas; o salário é verificado separadamente."
+                : "O custo é uma hipótese didática, não uma cotação ou oferta de transferência."}
           </p>
           <button
             className="button primary full"
@@ -1638,6 +1873,10 @@ export default function App() {
                   ...next,
                   evaluations: state.evaluations,
                   favorites: state.favorites,
+                  recommendation: {
+                    ...state.recommendation,
+                    policy: next.recommendation.policy,
+                  },
                 });
                 setModal(null);
                 setSelectedSlot("st");
@@ -1679,7 +1918,8 @@ export default function App() {
         <Dialog title="Recomeçar a simulação?" close={() => setModal(null)}>
           <p className="dialog-description">
             O elenco e as regras serão restaurados. Exporte uma cópia para
-            guardar suas avaliações.
+            guardar suas avaliações, referências, planos e análises; esses
+            registros também serão apagados ao recomeçar.
           </p>
           <button
             className="button danger full"
@@ -1717,10 +1957,19 @@ export default function App() {
             </p>
             <h3>Nota e valor são decisões diferentes</h3>
             <p>
-              Notas iniciais e custos são hipóteses didáticas. Após sua
-              avaliação, a nota usa 55% da base de demonstração e 45% da sua
-              nota. O valor que você atribui aparece no elenco, mas não muda o
-              custo de contratação. Não há previsão automática de preço.
+              Nos jogadores reais, a recomendação combina encaixe tático,
+              necessidade do elenco, avaliação da equipe, relação valor/custo e
+              adequação ao projeto. Os pesos são escolhas ajustáveis da equipe.
+              Dados pendentes não viram zero. A fórmula 55% demo e 45% avaliação
+              só permanece no cenário fictício.
+            </p>
+            <p>
+              Referências CIES, TransferRoom ou de outra fonte são cadastradas
+              manualmente com data e condições. O app não executa esses modelos
+              e não verifica os valores junto ao fornecedor. A referência não
+              substitui o preço pedido: a simulação só muda de custo quando a
+              equipe cadastra um plano. O valor da equipe é uma opinião
+              separada.
             </p>
             <h3>Jogadores reais e fontes</h3>
             <p>

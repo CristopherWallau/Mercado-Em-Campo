@@ -279,6 +279,7 @@ test("notícias usam fontes reais e fornecem referência para avaliação", asyn
     .getByLabel("Justificativa", { exact: true })
     .fill("A apresentação fornece contexto para a minha análise.");
   await page.getByRole("spinbutton", { name: "Nosso valor" }).fill("18");
+  await page.getByRole("spinbutton", { name: "Sua nota" }).fill("8");
   await page.getByRole("button", { name: "Salvar avaliação" }).click();
   await navigation
     .getByRole("button", { name: "Avaliações", exact: true })
@@ -296,6 +297,7 @@ test("pesquisa de preços mostra fontes, exporta incerteza e registra valor inde
   await nav(page, info)
     .getByRole("button", { name: "Preços MC", exact: true })
     .click();
+  await page.getByRole("tab", { name: "Estimativas", exact: true }).click();
   await expect(page.locator(".valuation-window")).toContainText(
     "2ª janela de 2026",
   );
@@ -346,6 +348,7 @@ test("pesquisa de preços mostra fontes, exporta incerteza e registra valor inde
     /freitas-celebra-chegada/,
   );
   await page.getByRole("spinbutton", { name: "Nosso valor" }).fill("42");
+  await page.getByRole("spinbutton", { name: "Sua nota" }).fill("7");
   await page
     .getByLabel("Justificativa", { exact: true })
     .fill(
@@ -553,6 +556,151 @@ test("novos elencos têm titulares, reservas e perfil oficial", async ({
     .getByRole("button", { name: "Só opções viáveis", exact: true })
     .click();
   await expect(page.locator(".player-card-status.restricted")).toHaveCount(0);
+});
+
+test("referência externa, plano e critérios geram recomendação explicada e respeitam teto salarial", async ({
+  page,
+}, info) => {
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Mercado", exact: true })
+    .click();
+  await page.getByRole("searchbox").fill("Carlos Vinicius");
+  await page
+    .getByRole("button", { name: "Ver perfil de Carlos Vinícius", exact: true })
+    .click();
+  await expect(page.locator(".contextual-score")).toContainText(
+    "Dados pendentes",
+  );
+  await page
+    .getByRole("button", { name: "Cadastrar referência externa", exact: true })
+    .click();
+  let dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Fornecedor", { exact: true }).selectOption("Outro");
+  await dialog.locator("input[name=low]").fill("20");
+  await dialog.locator("input[name=high]").fill("20");
+  await dialog.locator("input[name=asOf]").fill("2026-11-15");
+  await dialog
+    .getByLabel("Link da avaliação original")
+    .fill("https://example.org/qa-reference");
+  await dialog
+    .getByLabel("Condições consideradas pela fonte")
+    .fill(
+      "Fixture de teste; não é cotação real. Referência para 100% dos direitos.",
+    );
+  await dialog
+    .getByRole("button", { name: "Salvar referência externa", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Planejar custo e salário", exact: true })
+    .click();
+  dialog = page.getByRole("dialog");
+  await dialog.locator("input[name=fee]").fill("10");
+  await dialog.locator("input[name=extras]").fill("0");
+  await dialog.locator("input[name=wage]").fill("300");
+  await dialog
+    .getByLabel("Justificativa do plano")
+    .fill("Hipótese de teste: taxa de dez milhões, sem despesas adicionais.");
+  await dialog
+    .getByRole("button", { name: "Salvar custo planejado", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Analisar para esta vaga", exact: true })
+    .click();
+  dialog = page.getByRole("dialog");
+  for (const name of ["tactical", "need", "opinion", "project"])
+    await dialog.locator(`input[name=${name}]`).fill("8");
+  await dialog
+    .getByLabel("Argumentos para esta recomendação")
+    .fill(
+      "Encaixe e prioridade avaliados pela equipe no contexto desta formação.",
+    );
+  await dialog
+    .getByRole("button", { name: "Salvar análise contextual", exact: true })
+    .click();
+  await expect(page.locator(".contextual-score strong")).toHaveText("8,3");
+  await expect(page.locator(".contextual-parts")).toContainText(
+    "Relação valor/custo",
+  );
+  await page
+    .getByRole("button", { name: "Voltar para a escalação", exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Selecionar Alerrandro, Centroavante",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("button", { name: "Trocar jogador", exact: true })
+    .click();
+  await expect(page.locator(".candidate").first()).toContainText(
+    "Carlos Vinícius",
+  );
+  await expect(page.locator(".candidate").first()).toContainText("8,3");
+  await page
+    .getByRole("button", { name: "Critérios da recomendação", exact: true })
+    .click();
+  dialog = page.getByRole("dialog");
+  for (const label of [
+    "Necessidade do elenco",
+    "Avaliação da equipe",
+    "Relação valor/custo",
+    "Adequação ao projeto",
+  ])
+    await dialog.getByLabel(`Peso de ${label}`, { exact: true }).fill("0");
+  await dialog
+    .getByLabel("Peso de Encaixe tático", { exact: true })
+    .fill("100");
+  await dialog.locator("input[name=wageCap]").fill("250");
+  await dialog
+    .getByRole("button", {
+      name: "Salvar critérios da recomendação",
+      exact: true,
+    })
+    .click();
+  const blocked = page
+    .locator(".blocked-player")
+    .filter({ hasText: "Carlos Vinícius" });
+  await expect(blocked).toContainText("Acima do teto salarial por jogador");
+  await blocked.getByRole("button").click();
+  await expect(page.locator(".contextual-score strong")).toHaveText("8,0");
+  await page
+    .getByRole("button", { name: "Planejar custo e salário", exact: true })
+    .click();
+  dialog = page.getByRole("dialog");
+  await dialog.locator("input[name=wage]").fill("200");
+  await dialog
+    .getByRole("button", { name: "Salvar custo planejado", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Simular contratação", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("Custo planejado");
+  await expect(page.getByRole("dialog")).toContainText("R$ 10 mi");
+  await page
+    .getByRole("button", { name: "Confirmar simulação", exact: true })
+    .click();
+  await expect(page.locator(".lineup-panel")).toBeInViewport();
+  await expect(page.locator(".metric").first()).toContainText("R$ 5 mi");
+  await page.reload();
+  await expect(
+    page.getByRole("button", {
+      name: "Selecionar Carlos Vinícius, Centroavante",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("mercado-em-campo:v1:guest")!),
+  );
+  expect(saved.recommendation.references["gremio-carlos-vinicius"].low).toBe(
+    20,
+  );
+  expect(saved.recommendation.policy.weights.tactical).toBe(100);
+  expect(
+    saved.recommendation.plans["inter|gremio-carlos-vinicius"]
+      .monthlyWageThousands,
+  ).toBe(200);
 });
 
 test("cadastro escolhe o time, configurações persistem e login recupera o cenário", async ({

@@ -25,7 +25,8 @@ import {
   ownValue,
   playerScore,
 } from "./domain";
-import { Avatar, Dialog, money, scoreText } from "./ui";
+import { Avatar, Dialog, money, gradeText } from "./ui";
+import { costOrigin } from "./recommendation";
 
 type Sort = "score" | "fee" | "age" | "value";
 export function Market({
@@ -422,8 +423,8 @@ export function Market({
                   </button>
                   <div className="player-card-numbers">
                     <div>
-                      <span>NOTA MC</span>
-                      <strong>{scoreText(playerScore(p, state))}</strong>
+                      <span>{p.real ? "NOTA DA EQUIPE" : "NOTA DEMO"}</span>
+                      <strong>{gradeText(p, state)}</strong>
                     </div>
                     <div>
                       <span>IDADE</span>
@@ -433,9 +434,9 @@ export function Market({
                       </strong>
                     </div>
                     <div>
-                      <span>CUSTO SIMULADO</span>
+                      <span>{costOrigin(state, p).toUpperCase()}</span>
                       <strong className="player-card-fee">
-                        {owned ? "No elenco" : money(p.estimatedFee)}
+                        {owned ? "No elenco" : money(acquisitionCost(state, p))}
                       </strong>
                     </div>
                   </div>
@@ -503,7 +504,7 @@ export function Market({
                         </td>
                         <td data-label="NOTA MC">
                           <span className="table-score">
-                            {scoreText(playerScore(p, state))}
+                            {gradeText(p, state)}
                           </span>
                         </td>
                         <td data-label="CUSTO SIMULADO">
@@ -649,8 +650,9 @@ export function Market({
           wide
         >
           <p className="comparison-intro">
-            Compare o mesmo cenário. A nota combina a base de demonstração com
-            suas avaliações; o custo considera quem já está no elenco.
+            Compare o mesmo cenário. Nos jogadores reais, a nota é a avaliação
+            da equipe. O custo considera o plano cadastrado ou a hipótese
+            identificada, e quem já está no elenco.
           </p>
           <p className="comparison-swipe-hint">
             Deslize a tabela para ver todos os jogadores →
@@ -687,12 +689,9 @@ export function Market({
                     (p: Player) =>
                       p.country === "--" ? "Não confirmado" : p.country,
                   ],
+                  ["Nota da equipe / demo", (p: Player) => gradeText(p, state)],
                   [
-                    "Nota MC + equipe",
-                    (p: Player) => scoreText(playerScore(p, state)),
-                  ],
-                  [
-                    "Custo simulado",
+                    "Custo inicial da simulação",
                     (p: Player) => money(acquisitionCost(state, p)),
                   ],
                   [

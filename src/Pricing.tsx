@@ -24,6 +24,8 @@ import {
 } from "./valuation";
 import type { ResearchDeal, Target } from "./valuation";
 import { dateText, Dialog, money } from "./ui";
+import type { AppState } from "./domain";
+import { ExternalReferences } from "./Scouting";
 
 const kindLabels = {
   permanent: "Compra definitiva",
@@ -175,10 +177,14 @@ export function ValuationCard({
 }
 
 export function Valuation({
+  state,
+  onReference,
   initialTarget,
   onProfile,
   onEvaluate,
 }: {
+  state: AppState;
+  onReference: (p: Player) => void;
   initialTarget?: string;
   onProfile: (p: Player) => void;
   onEvaluate: (p: Player, source: string) => void;
@@ -189,7 +195,9 @@ export function Valuation({
       ? initialTarget!
       : targets[0].id,
   );
-  const [tab, setTab] = useState<"estimates" | "deals" | "method">("estimates");
+  const [tab, setTab] = useState<"external" | "estimates" | "deals" | "method">(
+    "external",
+  );
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [showOutside, setShowOutside] = useState(false);
@@ -247,62 +255,70 @@ export function Valuation({
   }
   return (
     <section className="valuation-page">
-      <div className="valuation-window panel">
-        <span className="valuation-window-icon">
-          <CalendarDays size={24} />
-        </span>
-        <div>
-          <span className="eyebrow">ÚLTIMA JANELA CONCLUÍDA CADASTRADA</span>
-          <h2>{window?.label ?? "Nenhuma janela concluída"}</h2>
-          <p>
-            {window
-              ? `Internacional: ${dateText(window.internationalStartsOn)} a ${dateText(window.endsOn)} · Série A nacional: início em ${dateText(window.startsOn)}.`
-              : "Cadastre e confira o calendário antes de estimar."}
-          </p>
-          <small>
-            Consulta das fontes: {dateText(research.checkedAt)} · Atualização da
-            base por curadoria.
-          </small>
-        </div>
-        {window && (
-          <a href={window.sourceUrl} target="_blank" rel="noreferrer">
-            Calendário CBF
-            <ExternalLink size={14} />
-          </a>
-        )}
-      </div>
-      {result.stale && (
-        <div className="warning" role="alert">
-          O calendário cadastrado termina em 2026. É necessário conferir as
-          próximas janelas na CBF antes de apresentar este recorte como atual.
-        </div>
+      {tab !== "external" && (
+        <>
+          <div className="valuation-window panel">
+            <span className="valuation-window-icon">
+              <CalendarDays size={24} />
+            </span>
+            <div>
+              <span className="eyebrow">
+                ÚLTIMA JANELA CONCLUÍDA CADASTRADA
+              </span>
+              <h2>{window?.label ?? "Nenhuma janela concluída"}</h2>
+              <p>
+                {window
+                  ? `Internacional: ${dateText(window.internationalStartsOn)} a ${dateText(window.endsOn)} · Série A nacional: início em ${dateText(window.startsOn)}.`
+                  : "Cadastre e confira o calendário antes de estimar."}
+              </p>
+              <small>
+                Consulta das fontes: {dateText(research.checkedAt)} ·
+                Atualização da base por curadoria.
+              </small>
+            </div>
+            {window && (
+              <a href={window.sourceUrl} target="_blank" rel="noreferrer">
+                Calendário CBF
+                <ExternalLink size={14} />
+              </a>
+            )}
+          </div>
+          {result.stale && (
+            <div className="warning" role="alert">
+              O calendário cadastrado termina em 2026. É necessário conferir as
+              próximas janelas na CBF antes de apresentar este recorte como
+              atual.
+            </div>
+          )}
+          <div className="valuation-metrics">
+            <article className="panel">
+              <strong>{windowDeals.length}</strong>
+              <span>Registros do recorte</span>
+            </article>
+            <article className="panel">
+              <strong>{eligible.length}</strong>
+              <span>Comparáveis prontos para o piloto</span>
+            </article>
+            <article className="panel">
+              <strong>
+                {windowDeals.filter((d) => d.review === "conflict").length}
+              </strong>
+              <span>Casos com divergências</span>
+            </article>
+            <article className="panel">
+              <strong>{targets.length}</strong>
+              <span>Centroavantes em análise</span>
+            </article>
+          </div>
+        </>
       )}
-      <div className="valuation-metrics">
-        <article className="panel">
-          <strong>{windowDeals.length}</strong>
-          <span>Registros do recorte</span>
-        </article>
-        <article className="panel">
-          <strong>{eligible.length}</strong>
-          <span>Comparáveis prontos para o piloto</span>
-        </article>
-        <article className="panel">
-          <strong>
-            {windowDeals.filter((d) => d.review === "conflict").length}
-          </strong>
-          <span>Casos com divergências</span>
-        </article>
-        <article className="panel">
-          <strong>{targets.length}</strong>
-          <span>Centroavantes em análise</span>
-        </article>
-      </div>
       <div
         className="valuation-tabs"
         role="tablist"
         aria-label="Pesquisa de preços"
       >
         {[
+          ["external", "Valores externos"],
           ["estimates", "Estimativas"],
           ["deals", "Negociações"],
           ["method", "Como calculamos"],
@@ -319,6 +335,19 @@ export function Valuation({
           </button>
         ))}
       </div>
+      {tab === "external" && (
+        <div
+          role="tabpanel"
+          id="valuation-panel-external"
+          aria-labelledby="valuation-tab-external"
+        >
+          <ExternalReferences
+            state={state}
+            onReference={onReference}
+            onProfile={onProfile}
+          />
+        </div>
+      )}
       {tab === "estimates" && (
         <div
           role="tabpanel"

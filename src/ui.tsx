@@ -3,11 +3,11 @@ import type { FormEvent, ReactNode } from "react";
 import { Check, ExternalLink, Goal, Sparkles, X } from "lucide-react";
 import type { Player } from "./data";
 import { clubs, positionNames } from "./data";
-import { safeSource } from "./domain";
-import type { Evaluation } from "./domain";
+import { safeSource, playerScore } from "./domain";
+import type { Evaluation, AppState } from "./domain";
 
 export const money = (n: number) =>
-  `R$ ${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} mi`;
+  `R$ ${n.toLocaleString("pt-BR", { maximumFractionDigits: 8 })} mi`;
 export const scoreText = (n: number) =>
   n.toLocaleString("pt-BR", {
     minimumFractionDigits: 1,
@@ -15,6 +15,8 @@ export const scoreText = (n: number) =>
   });
 export const dateText = (s: string) =>
   new Date(s.length === 10 ? `${s}T12:00:00` : s).toLocaleDateString("pt-BR");
+export const gradeText = (p: Player, state: AppState) =>
+  p.real && !state.evaluations[p.id] ? "—" : scoreText(playerScore(p, state));
 export function Avatar({
   player,
   large = false,
@@ -167,10 +169,12 @@ export function EvaluationForm({
               : "Idade não informada"}
           </p>
         </div>
-        <span className="score large">
-          {scoreText(player.score)}
-          <small>nota demo</small>
-        </span>
+        {!player.real && (
+          <span className="score large">
+            {scoreText(player.score)}
+            <small>nota demo</small>
+          </span>
+        )}
       </div>
       {player.source && (
         <a
@@ -193,7 +197,9 @@ export function EvaluationForm({
             max="10"
             step="0.1"
             required
-            defaultValue={evaluation?.grade ?? player.score}
+            defaultValue={
+              evaluation?.grade ?? (player.real ? "" : player.score)
+            }
           />
         </label>
         <label>
@@ -215,8 +221,9 @@ export function EvaluationForm({
       <div className="form-note">
         <Sparkles size={17} />
         <span>
-          A nota da equipe pesa 45% no pódio. Seu valor é uma opinião; o custo
-          de contratação continua sendo uma hipótese separada.
+          {player.real
+            ? "Sua nota pode compor a recomendação contextual. Seu valor monetário é uma opinião independente do valor externo e do plano de contratação."
+            : "No cenário fictício, a nota da equipe pesa 45% no pódio. O valor próprio permanece separado do custo."}
         </span>
       </div>
       <label>

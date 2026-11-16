@@ -54,8 +54,8 @@ O time do coração personaliza o feed. O **elenco em análise** pode ser altera
 | Conceito                             | Comportamento                                                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Nota inicial                         | Hipótese editorial de demonstração, sem estatística de desempenho real.                                                               |
-| Nota com avaliação                   | 55% da nota inicial + 45% da nota da equipe.                                                                                          |
-| Ordem                                | Opções viáveis primeiro, por nota decrescente. No empate, preferência ao titular; entre alternativas, menor custo.                    |
+| Nota com avaliação                   | Nos reais, nota manual da equipe. A combinação 55% demo + 45% equipe fica somente no cenário fictício. |
+| Ordem                                | Viáveis primeiro; nos reais, análises contextuais completas antes das pendentes, depois nota decrescente. No empate, preferência ao titular e menor custo. |
 | Nosso valor                          | Opinião registrada; altera o valor atribuído ao time, sem mudar o custo de contratação.                                               |
 | Custo de contratação                 | Hipótese didática independente. É descontada do saldo ao confirmar.                                                                   |
 | Titular ou reserva do próprio elenco | Custo zero. Uma troca interna não reduz o orçamento.                                                                                  |
@@ -111,7 +111,31 @@ Exemplo de conciliação: a [apresentação de Freitas no ge](https://ge.globo.c
 5. Abra Notícias, escolha uma matéria e use a ação de avaliação para preencher a fonte. Registre uma nota, um valor e uma justificativa.
 6. Abra Configurações, altere o time do coração e observe a personalização do feed. Troque o tema se desejar.
 7. Exporte o cenário e mostre a recuperação das alterações após recarregar ou entrar novamente na conta.
-8. Abra o mercado, combine filtros e selecione dois ou três jogadores para comparar. A nota de demonstração e o custo simulado permanecem identificados.
+8. Abra o mercado, combine filtros e selecione dois ou três jogadores para comparar. Notas da equipe e custos planejados ou simulados permanecem identificados.
+
+## Referência externa e recomendação contextual
+
+**Preços MC → Valores externos** é a entrada principal para referências publicadas às quais a equipe tenha acesso. CIES, TransferRoom e Outro são identificadores de fonte; **não há API conectada, execução do modelo CIES, verificação com o fornecedor ou importação automática de cotações**. Nenhum valor externo foi inventado ou incluído como exemplo na base publicada. O cadastro exige faixa ou valor pontual, moeda, data, URL original, participação dos direitos e condições consideradas. Em moeda estrangeira, o critério financeiro exige câmbio, data e fonte da conversão. O uso dos dados depende das condições do fornecedor; a referência manual continua assim identificada.
+
+O perfil de cada jogador real oferece **Analisar para esta vaga**, **Ajustar pesos e objetivo**, **Cadastrar referência externa** e **Planejar custo e salário**. As referências ficam por jogador; planos são específicos de clube e jogador; avaliações contextuais ficam por clube, formação, objetivo, vaga e jogador. Mudar o objetivo ou a formação não aplica silenciosamente a avaliação de outra função. É preciso revisar manualmente as análises quando o elenco ou as evidências mudarem. Ao trocar de clube, os registros são preservados e os critérios ativos voltam ao padrão para o novo cenário.
+
+Os padrões iniciais são escolhas transparentes da aplicação, não coeficientes científicos:
+
+| Critério | Peso inicial | Origem |
+| --- | --- | --- |
+| Encaixe tático | 30 | Nota manual para a vaga |
+| Necessidade do elenco | 20 | Nota manual para o elenco atual |
+| Avaliação da equipe | 25 | Nota contextual; usa a nota do caderno quando não há nota contextual |
+| Relação valor/custo | 15 | Referência externa e desembolso inicial planejado |
+| Adequação ao projeto | 10 | Nota manual para resultado imediato, desenvolvimento/revenda ou profundidade |
+
+`contextualRecommendation()` em `src/recommendation.ts` normaliza os pesos ativos e calcula `Σ(nota × peso) / Σ(pesos)`, em escala 0–10. **Todos os critérios ativos precisam de dados para gerar a nota final.** Zero é uma nota válida; vazio fica pendente. O preset **Análise sem preço externo** desativa o critério financeiro explicitamente, permitindo avaliar os demais sem inventar uma referência. Uma nota completa pode continuar bloqueada por orçamento, posição, país, limite de estrangeiros ou teto salarial.
+
+Para contratação externa, o critério financeiro é `min(10, 5 × referência central em BRL / (taxa + despesas iniciais))`. Custo igual à referência central, sem extras, recebe 5; metade recebe 10. Com custo zero e referência positiva recebe 10. Taxa, despesas e participação precisam estar documentadas no plano, e a referência precisa representar 100% dos direitos, na mesma participação do plano. Essa razão não é uma previsão de preço nem um retorno financeiro validado. Jogadores já no elenco recebem 10 nesse critério por não exigirem desembolso inicial adicional; sua adequação esportiva é julgada nos demais critérios.
+
+Referência com data futura, vencida pela validade definida pela equipe (padrão 180 dias), sem conversão completa ou com participação incompatível não gera nota financeira. O plano usa reais e soma taxa e despesas conhecidas para a simulação. Sem taxa informada, permanece o custo fictício identificado; despesas desconhecidas não entram no saldo, mas impedem a nota financeira. O salário mensal é registrado em **R$ mil**, comparado com um teto opcional **por jogador**, e não representa a folha completa nem é abatido do orçamento de transferências. Com teto definido, um candidato de fora do elenco sem salário informado fica bloqueado.
+
+Referências, planos, critérios e avaliações são salvos no cenário da conta local ou no navegador do convidado e entram na exportação/importação JSON. Cenários antigos sem `recommendation` são migrados com os novos registros vazios; os dados anteriores são preservados. O cenário fictício mantém seu comportamento didático anterior. A pesquisa `comparaveis-ca-v1`, os negócios e suas fontes continuam disponíveis nas outras abas de Preços MC como pesquisa separada.
 
 ## Verificação
 
@@ -149,6 +173,9 @@ src/modern.css        # Interface clara e componentes do mercado
 src/Pricing.tsx       # Pesquisa de preços, fontes, auditoria e exportação
 src/valuation.ts      # Seleção da janela, critérios, faixas e validação da base
 src/valuation.css     # Interface da pesquisa de preços
+src/recommendation.ts # Referência externa, plano, nota contextual e validação
+src/Scouting.tsx      # Formulários, critérios e explicação da recomendação
+src/scouting.css      # Interface da análise contextual
 src/data.ts           # Catálogo, base fictícia preservada e clubes
 src/formations.ts     # Coordenadas e compatibilidade de posições
 src/domain.ts         # Regras, simulação e validação/migração JSON

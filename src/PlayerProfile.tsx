@@ -11,6 +11,7 @@ import type { AppState } from "./domain";
 import { ownValue, playerScore } from "./domain";
 import { Avatar, dateText, money, scoreText } from "./ui";
 import { ValuationCard } from "./Pricing";
+import { RecommendationBreakdown } from "./Scouting";
 
 export function PlayerProfile({
   player,
@@ -23,6 +24,11 @@ export function PlayerProfile({
   onMove,
   onBench,
   onResearch,
+  slotId,
+  onReference,
+  onPlan,
+  onAssessment,
+  onStrategy,
 }: {
   player: Player;
   state: AppState;
@@ -34,6 +40,11 @@ export function PlayerProfile({
   onMove: () => void;
   onBench: () => void;
   onResearch: () => void;
+  slotId: string;
+  onReference: () => void;
+  onPlan: () => void;
+  onAssessment: () => void;
+  onStrategy: () => void;
 }) {
   const evaluation = state.evaluations[player.id];
   return (
@@ -68,8 +79,12 @@ export function PlayerProfile({
           <span>Idade na base</span>
         </article>
         <article className="panel">
-          <strong>{scoreText(playerScore(player, state))}</strong>
-          <span>Nota MC + equipe</span>
+          <strong>
+            {player.real && !evaluation
+              ? "—"
+              : scoreText(playerScore(player, state))}
+          </strong>
+          <span>{player.real ? "Nota da equipe" : "Nota demo + equipe"}</span>
         </article>
         <article className="panel">
           <strong>
@@ -163,8 +178,18 @@ export function PlayerProfile({
           </button>
         </div>
       </div>
+      <RecommendationBreakdown
+        state={state}
+        player={player}
+        slotId={slotId}
+        reasons={reasons}
+        onReference={onReference}
+        onPlan={onPlan}
+        onAssessment={onAssessment}
+        onStrategy={onStrategy}
+      />
+      <ValuationCard player={player} onResearch={onResearch} />
       <div className="player-profile-footer panel">
-        <ValuationCard player={player} onResearch={onResearch} />
         <p>
           {starter
             ? "Veja quem pode ocupar esta posição, considerando seu orçamento e o limite de estrangeiros."
