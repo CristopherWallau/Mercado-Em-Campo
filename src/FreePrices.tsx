@@ -13,6 +13,7 @@ import {
 } from "./free-estimate";
 import type { FreeCollection } from "./free-estimate";
 import { dateText } from "./ui";
+import { latestClosedWindow } from "./valuation";
 const euro = (n: number) =>
   new Intl.NumberFormat("pt-BR", {
     style: "currency",
@@ -54,7 +55,7 @@ export function FreePrices({ onProfile }: { onProfile: (p: Player) => void }) {
           : "",
       );
     } catch {
-      setFeed(previous=>({...previous,refreshing:false}));
+      setFeed((previous) => ({ ...previous, refreshing: false }));
       setMessage(
         "Consulta indisponível. Exibindo a cópia salva para a apresentação.",
       );
@@ -70,7 +71,12 @@ export function FreePrices({ onProfile }: { onProfile: (p: Player) => void }) {
     const timer = setTimeout(() => void load(), 2000);
     return () => clearTimeout(timer);
   }, [feed]);
-  useEffect(()=>{if(target)document.getElementById('free-evidence')?.scrollIntoView({behavior:'smooth',block:'start'});},[target]);
+  useEffect(() => {
+    if (target)
+      document
+        .getElementById("free-evidence")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [target]);
   const real = players.filter((p) => p.real);
   const results = real.map((p) => ({
     p,
@@ -122,6 +128,16 @@ export function FreePrices({ onProfile }: { onProfile: (p: Player) => void }) {
           ainda não entram neste piloto. O cálculo não altera custos, orçamento
           nem a nota financeira do cenário.
         </p>
+        {validation.medianPercentageError !== null && (
+          <p>
+            Teste histórico: erro percentual absoluto mediano de{" "}
+            {validation.medianPercentageError.toLocaleString("pt-BR", {
+              maximumFractionDigits: 1,
+            })}
+            %, em {validation.count} operações. O método ainda precisa melhorar
+            antes de sustentar decisões de preço.
+          </p>
+        )}
       </div>
       <div className="free-source panel">
         <div>
@@ -136,8 +152,9 @@ export function FreePrices({ onProfile }: { onProfile: (p: Player) => void }) {
             {feed.data.upstreamPaused
               ? "O fornecedor pausou as atualizações. Consultar novamente não torna os dados mais recentes."
               : "A disponibilidade de novos registros depende da fonte."}{" "}
-            Este recorte histórico não cobre a última janela brasileira
-            cadastrada.
+            {feed.data.through < (latestClosedWindow()?.endsOn ?? "9999-01-01")
+              ? "Este recorte histórico não cobre a última janela brasileira cadastrada."
+              : "Este piloto usa um histórico de quatro anos, em vez de restringir os comparáveis à última janela."}
           </p>
         </div>
         <div>

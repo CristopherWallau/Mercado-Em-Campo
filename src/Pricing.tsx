@@ -27,7 +27,9 @@ import { dateText, Dialog, money } from "./ui";
 import type { AppState } from "./domain";
 import { ExternalReferences } from "./Scouting";
 import { BulkScouting } from "./BulkScouting";
-const FreePrices=lazy(()=>import('./FreePrices').then(module=>({default:module.FreePrices})));
+const FreePrices = lazy(() =>
+  import("./FreePrices").then((module) => ({ default: module.FreePrices })),
+);
 
 const kindLabels = {
   permanent: "Compra definitiva",
@@ -205,7 +207,7 @@ export function Valuation({
   );
   const [tab, setTab] = useState<
     "automatic" | "external" | "bulk" | "estimates" | "deals" | "method"
-  >("automatic");
+  >(initialTarget ? "estimates" : "automatic");
   const [bulkMode, setBulkMode] = useState<"import" | "assess">("import");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -346,7 +348,23 @@ export function Valuation({
           </button>
         ))}
       </div>
-      {tab === 'automatic' && <div role="tabpanel" id="valuation-panel-automatic" aria-labelledby="valuation-tab-automatic"><Suspense fallback={<p className="scouting-description" role="status">Carregando base gratuita…</p>}><FreePrices onProfile={onProfile}/></Suspense></div>}
+      {tab === "automatic" && (
+        <div
+          role="tabpanel"
+          id="valuation-panel-automatic"
+          aria-labelledby="valuation-tab-automatic"
+        >
+          <Suspense
+            fallback={
+              <p className="scouting-description" role="status">
+                Carregando base gratuita…
+              </p>
+            }
+          >
+            <FreePrices onProfile={onProfile} />
+          </Suspense>
+        </div>
+      )}
       {tab === "external" && (
         <div
           role="tabpanel"

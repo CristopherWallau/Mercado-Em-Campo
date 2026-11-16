@@ -93,7 +93,7 @@ export function readDelimited(
   limits = { maxChars: 2_000_000, maxRows: 10_000 },
 ): string[][] {
   if (input.length > limits.maxChars)
-    throw Error("Arquivo maior que o limite permitido.");
+    throw Error(`Use um arquivo de até ${limits.maxChars / 1_000_000} MB.`);
   const text = input.replace(/^\uFEFF/, "");
   const first = text.split(/\r?\n/)[0];
   const counts = [",", ";", "\t"]

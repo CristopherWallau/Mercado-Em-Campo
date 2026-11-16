@@ -4,6 +4,108 @@ import { initialState } from "../../src/domain";
 import type { AppState } from "../../src/domain";
 import { readFile } from "node:fs/promises";
 import { players } from "../../src/data";
+import freeData from "../../src/content/free-transfers.json";
+
+test("piloto gratuito calcula em lote, mostra evidências e preserva o cenário", async ({
+  page,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await guest(page);
+  const original = await page.evaluate(() =>
+    localStorage.getItem("mercado-em-campo:v1:guest"),
+  );
+  await nav(page, info)
+    .getByRole("button", { name: "Preços MC", exact: true })
+    .click();
+  await expect(
+    page.getByRole("tab", { name: "Automático grátis", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(".free-source")).toContainText("06/07/2026");
+  await expect(page.locator(".free-source")).toContainText(
+    "pausou as atualizações",
+  );
+  await expect(page.locator(".free-caveat")).toContainText("não altera custos");
+  await expect(page.locator(".free-caveat")).toContainText("53,5%");
+  if (info.project.name === "mobile")
+    await page.setViewportSize({ width: 320, height: 740 });
+  await page
+    .getByLabel("Buscar jogador na base gratuita")
+    .fill("Carlos Vinicius");
+  await expect(page.locator(".free-catalog tbody tr")).toHaveCount(1);
+  await expect(page.locator(".free-catalog tbody")).toContainText("€");
+  await page
+    .getByRole("button", {
+      name: "Ver comparáveis de Carlos Vinícius",
+      exact: true,
+    })
+    .click();
+  await expect(page.locator(".free-evidence")).toBeInViewport();
+  await expect(page.locator(".free-deals article")).toHaveCount(15);
+  await expect(page.locator(".free-deals")).not.toContainText(
+    "Carlos Vinícius",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.locator(".free-method summary").click();
+  await expect(page.locator(".free-method")).toContainText("59 de 60");
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("mercado-em-campo:v1:guest"),
+    ),
+  ).toBe(original);
+  expect(errors).toEqual([]);
+});
+
+test("fonte gratuita consulta automaticamente com progresso e mantém cópia salva se API falhar", async ({
+  page,
+}, info) => {
+  await guest(page);
+  let calls = 0;
+  const feed = {
+    data: freeData,
+    refreshing: false,
+    lastAttempt: freeData.retrievedAt,
+    error: null,
+  };
+  await page.route("**/api/free-data", async (route) => {
+    calls++;
+    await route.fulfill({ json: { ...feed, refreshing: calls <= 2 } });
+  });
+  await page.route("**/api/free-data/refresh", async (route) => {
+    await route.fulfill({
+      json: { ...feed, error: "Fonte indisponível; base preservada." },
+    });
+  });
+  await nav(page, info)
+    .getByRole("button", { name: "Preços MC", exact: true })
+    .click();
+  await expect.poll(() => calls, { timeout: 10000 }).toBeGreaterThanOrEqual(3);
+  await expect(
+    page.getByRole("button", { name: "Atualizar fonte gratuita", exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByRole("button", { name: "Atualizar fonte gratuita", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Fonte indisponível" }),
+  ).toBeVisible();
+  await expect(page.locator(".free-catalog tbody tr")).toHaveCount(88);
+  await nav(page, info)
+    .getByRole("button", { name: "Escalação", exact: true })
+    .click();
+  await page.route("**/api/free-data", (route) => route.abort());
+  await nav(page, info)
+    .getByRole("button", { name: "Preços MC", exact: true })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "cópia salva" }),
+  ).toBeVisible();
+  await expect(page.locator(".free-catalog tbody tr")).toHaveCount(88);
+});
 
 async function guest(page: Page, scenario?: AppState) {
   if (scenario)
@@ -53,7 +155,9 @@ test("importação em lote e avaliação em tabela salvam vários jogadores sem 
   await nav(page, info)
     .getByRole("button", { name: "Preços MC", exact: true })
     .click();
-  await page.getByRole('tab',{name:'Valores externos',exact:true}).click();
+  await page
+    .getByRole("tab", { name: "Valores externos", exact: true })
+    .click();
   await page.getByRole("button", { name: "Importar vários jogadores" }).click();
   await page
     .getByLabel("Dados da planilha", { exact: true })
@@ -164,13 +268,11 @@ test("modelo vazio, upload TSV e prévia paginada funcionam em telas estreitas",
   ).toBe(true);
   const real = players.filter((p) => p.real);
   const tsv = "id\tvalor\n" + real.map((p) => `${p.id}\t20`).join("\n");
-  await page
-    .getByLabel("Importar planilha de referências")
-    .setInputFiles({
-      name: "test-only.tsv",
-      mimeType: "text/tab-separated-values",
-      buffer: Buffer.from(tsv),
-    });
+  await page.getByLabel("Importar planilha de referências").setInputFiles({
+    name: "test-only.tsv",
+    mimeType: "text/tab-separated-values",
+    buffer: Buffer.from(tsv),
+  });
   await page
     .getByLabel("Data comum da avaliação", { exact: true })
     .fill("2026-11-15");
