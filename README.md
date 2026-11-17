@@ -113,6 +113,14 @@ Exemplo de conciliação: a [apresentação de Freitas no ge](https://ge.globo.c
 7. Exporte o cenário e mostre a recuperação das alterações após recarregar ou entrar novamente na conta.
 8. Abra o mercado, combine filtros e selecione dois ou três jogadores para comparar. Notas da equipe e custos planejados ou simulados permanecem identificados.
 
+## Prova de conceito de recomendação
+
+A entrada **Estudo piloto** concentra a apresentação em **cinco a oito centroavantes para o Internacional**, com a formação e vaga fixas. O método `centroavantes-decisao-v1`, em `src/poc.ts`, testa a coerência da recomendação com notas da equipe, hipóteses explícitas de desembolso e restrições. A precisão de um estimador de preço não é pré-requisito para este recorte. A configuração começa sem notas ou custos externos inventados.
+
+O fluxo registra escolhas e justificativas de outro integrante para cinco cenários antes de revelar os rankings. Mostra concordância descritiva, empates, motivos de bloqueio, componentes de nota, verificações de lógica e sensibilidade a pesos. O relatório JSON congela os dados e os resultados originais. O rascunho é salvo localmente por conta; a rodada deve ser exportada antes de editar ou recarregar. O estudo não modifica o cenário principal. **A validação com especialistas ainda depende de uma rodada real da equipe; fixtures e testes automatizados verificam o software.**
+
+O protocolo, as fórmulas, as limitações e o roteiro da apresentação estão em [docs/PROVA-DE-CONCEITO.md](docs/PROVA-DE-CONCEITO.md).
+
 ## Referência externa e recomendação contextual
 
 **Preços MC → Valores externos** é a entrada principal para referências publicadas às quais a equipe tenha acesso. CIES, TransferRoom e Outro são identificadores de fonte; **não há API conectada, execução do modelo CIES, verificação com o fornecedor ou importação automática de cotações**. Nenhum valor externo foi inventado ou incluído como exemplo na base publicada. O cadastro exige faixa ou valor pontual, moeda, data, URL original, participação dos direitos e condições consideradas. Em moeda estrangeira, o critério financeiro exige câmbio, data e fonte da conversão. O uso dos dados depende das condições do fornecedor; a referência manual continua assim identificada.
@@ -214,6 +222,9 @@ src/bulk.css          # Interface das tabelas e importação em lote
 src/free-estimate.ts  # Faixa histórica por idade/posição e teste temporal
 src/FreePrices.tsx    # Consulta automática gratuita e comparáveis
 src/free-prices.css   # Interface do piloto histórico gratuito
+src/poc.ts            # Método do estudo, cenários, sensibilidade e relatório
+src/PocWorkspace.tsx  # Avaliação prévia da equipe e comparação de recomendações
+src/poc.css           # Interface do estudo com cinco a oito centroavantes
 server/free-feed.mjs  # Cache e sincronização automática ao consultar o piloto
 scripts/free-source.mjs # Download, seleção e validação do histórico gratuito
 src/data.ts           # Catálogo, base fictícia preservada e clubes

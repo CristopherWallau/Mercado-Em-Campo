@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { CSSProperties, FormEvent } from "react";
 import {
   ArrowDownLeft,
@@ -63,6 +70,9 @@ import { PlayerProfile } from "./PlayerProfile";
 import { Market } from "./Market";
 import { SquadInsights } from "./SquadInsights";
 import { Valuation } from "./Pricing";
+const PocWorkspace = lazy(() =>
+  import("./PocWorkspace").then((module) => ({ default: module.PocWorkspace })),
+);
 import {
   ExternalReferenceForm,
   CostPlanForm,
@@ -84,6 +94,7 @@ import {
 } from "./ui";
 
 type View =
+  | "poc"
   | "overview"
   | "profile"
   | "exchange"
@@ -433,6 +444,7 @@ export default function App() {
   );
   const nav: { id: View; label: string; icon: LucideIcon }[] = [
     { id: "overview", label: "Escalação", icon: LayoutDashboard },
+    { id: "poc", label: "Estudo piloto", icon: ShieldCheck },
     { id: "market", label: "Mercado", icon: ArrowLeftRight },
     { id: "valuation", label: "Preços MC", icon: FileSearch },
     { id: "news", label: "Notícias", icon: Newspaper },
@@ -440,6 +452,10 @@ export default function App() {
     { id: "settings", label: "Configurações", icon: Settings2 },
   ];
   const headings: Record<View, [string, string]> = {
+    poc: [
+      "Prova de conceito de recomendação",
+      "Um grupo pequeno, critérios explícitos e decisões que podem ser discutidas.",
+    ],
     valuation: [
       "De onde vem o valor?",
       "Negociações documentadas, comparáveis e espaço para a sua análise.",
@@ -1392,6 +1408,11 @@ export default function App() {
               onFavorite={favorite}
               onField={() => navigate("overview")}
             />
+          )}
+          {view === "poc" && (
+            <Suspense fallback={<p role="status">Preparando o estudo…</p>}>
+              <PocWorkspace storageKey={user.id} />
+            </Suspense>
           )}
           {view === "valuation" && (
             <Valuation

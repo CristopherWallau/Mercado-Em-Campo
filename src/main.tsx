@@ -14,6 +14,7 @@ import "./valuation.css";
 import "./scouting.css";
 import "./bulk.css";
 import "./free-prices.css";
+import "./poc.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
