@@ -5,13 +5,22 @@ import {
   ExternalLink,
   LockKeyhole,
 } from "lucide-react";
-import { initialState, foreignCount } from "./domain";
+import { safeSource } from "./domain";
 import { money } from "./ui";
 import {
   initialPoc,
+  initialPocStudy,
+  pocBase,
+  pocForeignCount,
+  applyPocUserFee,
+  pocMethod,
+  pocCandidates,
+  pocInitialGroup,
   parsePoc,
   pocPlayers,
   pocCriteria,
+  pocSportCriteria,
+  pocSportWeights,
   pocRubrics,
   pocProblems,
   pocCases,
@@ -19,7 +28,27 @@ import {
   pocSummary,
   pocReport,
 } from "./poc";
+import {
+  availabilityFor,
+  availabilityLabels,
+  availabilityDecision,
+} from "./poc-availability";
+import type { PocAvailability } from "./poc-availability";
+import { todayInBrazil } from "./valuation";
+import { pocProspects } from "./poc-prospects";
+import { pocTargets } from "./poc-targets";
+import { pocRoles, pocRole, pocPositionGuides } from "./poc-roles";
+import type { PocSlotId } from "./poc-roles";
+import { pocStudies, pocStudy } from "./poc-studies";
+import type { PocStudyId } from "./poc-studies";
 import type { PocConfig, PocCriterion, PocInput, PocRound } from "./poc";
+import { PocDataImport, PocObservationCard } from "./PocDataImport";
+import {
+  parseObservationStore,
+  applyObservations,
+  attachMissingObservations,
+} from "./poc-data-import";
+import type { ObservationPreview } from "./poc-data-import";
 
 const score = (v: number | null) =>
   v === null
@@ -38,6 +67,52 @@ function download(value: unknown) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function archivedReport(key: string): unknown | null {
+  try {
+    const raw = localStorage.getItem(key + ":last-report");
+    if (!raw || raw.length > 1_000_000) return null;
+    const value = JSON.parse(raw);
+    return value &&
+      typeof value.method === "string" &&
+      value.round &&
+      Array.isArray(value.round.cases)
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
+}
+function saveReport(key: string, report: ReturnType<typeof pocReport>) {
+  const previous = archivedReport(key) as ReturnType<typeof pocReport> | null;
+  if (previous && previous.method !== report.method)
+    localStorage.setItem(
+      `${key}:method-report:${previous.method}:last-report`,
+      JSON.stringify(previous),
+    );
+  localStorage.setItem(key + ":last-report", JSON.stringify(report));
+}
+function previousMethodReports(key: string) {
+  const reports: { method: string; value: unknown }[] = [];
+  try {
+    const prefix = key + ":method-report:";
+    for (let i = 0; i < localStorage.length; i++) {
+      const storedKey = localStorage.key(i)!;
+      if (!storedKey.startsWith(prefix) || !storedKey.endsWith(":last-report"))
+        continue;
+      const reportKey = storedKey.slice(0, -":last-report".length);
+      const value = archivedReport(reportKey);
+      if (value)
+        reports.push({ method: reportKey.slice(prefix.length), value });
+    }
+  } catch {
+    /* The current round can still be downloaded. */
+  }
+  return reports;
+}
+const draftKey = (key: string, slotId: PocSlotId) =>
+  slotId === "st" ? key : `${key}:slot:${slotId}`;
+const configKey = (key: string, c: PocConfig) =>
+  c.studyId ? `${key}:study:${c.studyId}` : draftKey(key, pocRole(c).id);
 export function PocWorkspace({ storageKey }: { storageKey: string }) {
   const clubId = "inter";
   return (
@@ -45,15 +120,17 @@ export function PocWorkspace({ storageKey }: { storageKey: string }) {
       <div className="panel poc-intro">
         <ClipboardCheck size={26} />
         <div>
-          <span className="eyebrow">PROVA DE CONCEITO · 5 A 8 JOGADORES</span>
+          <span className="eyebrow">PROVA DE CONCEITO · 5 A 10 JOGADORES</span>
           <h2>Uma recomendação que dá para explicar.</h2>
           <p>
-            Uma vaga de centroavante no 4–3–3, para resultado imediato. Compare
+            Escolha uma posição no 4–3–3, para resultado imediato. Compare
             manter o titular, aproveitar o banco ou contratar. As escolhas da
             equipe serão registradas antes de revelar o ranking.
           </p>
           <p>
-            <strong>Internacional · centroavante · resultado imediato</strong>
+            <strong>
+              Internacional · análise por posição · resultado imediato
+            </strong>
           </p>
         </div>
       </div>
@@ -72,19 +149,53 @@ function PocStudy({
   clubId: string;
   storageKey: string;
 }) {
-  const key = `mercado-em-campo:poc:v1:${storageKey}`;
+  const baseKey = `mercado-em-campo:poc:v1:${storageKey}`;
+  const observationsKey = baseKey + ":observations:v1";
+  function withSavedObservations(c: PocConfig) {
+    try {
+      return attachMissingObservations(
+        c,
+        parseObservationStore(localStorage.getItem(observationsKey)),
+      );
+    } catch {
+      return c;
+    }
+  }
   const [config, setConfig] = useState(() => {
     try {
+      const preferred = localStorage.getItem(baseKey + ":active-slot");
+      const activeStudy = pocStudies.find(
+        (s) => s.id === localStorage.getItem(baseKey + ":active-study"),
+      );
+      if (activeStudy) {
+        const rawStudy = localStorage.getItem(
+          `${baseKey}:study:${activeStudy.id}`,
+        );
+        if (rawStudy) {
+          const parsed = parsePoc(JSON.parse(rawStudy));
+          if (parsed.studyId === activeStudy.id)
+            return withSavedObservations(parsed);
+        }
+        return withSavedObservations(initialPocStudy(activeStudy.id));
+      }
+      const slotId = pocRoles.find((r) => r.id === preferred)?.id ?? "st";
+      const key = draftKey(baseKey, slotId);
       const raw = localStorage.getItem(key);
       if (raw) {
         const c = parsePoc(JSON.parse(raw));
-        if (c.clubId === clubId) return c;
+        if (c.clubId === clubId && pocRole(c).id === slotId)
+          return withSavedObservations(c);
       }
+      return withSavedObservations(initialPoc(clubId, slotId));
     } catch {
       /* invalid drafts are not applied */
     }
-    return initialPoc(clubId);
+    return withSavedObservations(initialPoc(clubId));
   });
+  const role = pocRole(config);
+  const key = configKey(baseKey, config);
+  const study = pocStudy(config);
+  const guide = pocPositionGuides[role.position];
   const [assessor, setAssessor] = useState("");
   const [choices, setChoices] = useState<
     Record<string, { expectedId: string; reason: string }>
@@ -95,31 +206,118 @@ function PocStudy({
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(true);
   useEffect(() => {
-    if (round)
+    if (round) {
+      try {
+        saveReport(key, pocReport(round));
+      } catch {
+        /* Export remains available in memory. */
+      }
       document
         .getElementById("poc-results")
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }, [round]);
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(parsePoc(config)));
+      localStorage.setItem(baseKey + ":active-slot", role.id);
+      if (config.studyId)
+        localStorage.setItem(baseKey + ":active-study", config.studyId);
+      else localStorage.removeItem(baseKey + ":active-study");
       setSaved(true);
     } catch {
       setSaved(false);
     }
   }, [config, key]);
-  const base = initialState(clubId);
+  const base = pocBase(config);
+  const currentId = base.lineup[role.id];
+  const currentPlayer = pocPlayers.find((p) => p.id === currentId)!;
+  const candidates = pocCandidates(config);
+  const prospects = pocProspects.filter((p) =>
+    study
+      ? config.selected.includes(p.player.id)
+      : p.player.position === role.position &&
+        !pocTargets.some((t) => t.player.id === p.player.id),
+  );
+  const previousReport = archivedReport(key);
   const selected = pocPlayers.filter((p) => config.selected.includes(p.id));
   const problems = pocProblems(config);
   const cases = pocCases(config);
   const summary = round ? pocSummary(round) : null;
   const result = round?.cases.find((c) => c.id === caseId) ?? round?.cases[0];
   function update(next: PocConfig) {
+    if (round)
+      try {
+        saveReport(key, pocReport(round));
+      } catch {
+        /* The current export button remains available before editing. */
+      }
     setConfig(next);
     setChoices({});
     setDeclared(false);
     setRound(null);
     setError("");
+  }
+  function changeRole(slotId: PocSlotId) {
+    let next = initialPoc(clubId, slotId);
+    try {
+      const raw = localStorage.getItem(draftKey(baseKey, slotId));
+      if (raw) {
+        const parsed = parsePoc(JSON.parse(raw));
+        if (parsed.clubId === clubId && pocRole(parsed).id === slotId)
+          next = parsed;
+      }
+    } catch {
+      /* A malformed saved draft does not replace the selected study. */
+    }
+    update(withSavedObservations(next));
+  }
+  function changeStudy(studyId: PocStudyId) {
+    let next = initialPocStudy(studyId);
+    try {
+      const raw = localStorage.getItem(configKey(baseKey, next));
+      if (raw) {
+        const parsed = parsePoc(JSON.parse(raw));
+        if (parsed.studyId === studyId) next = parsed;
+      }
+    } catch {
+      /* Keep a new study if its saved draft is invalid. */
+    }
+    update(withSavedObservations(next));
+  }
+  function importStats(
+    rows: ObservationPreview[],
+    lines: number[],
+    overwrite: boolean,
+  ) {
+    const store = parseObservationStore(localStorage.getItem(observationsKey));
+    const applied = applyObservations(config, store, rows, lines, overwrite);
+    localStorage.setItem(
+      observationsKey,
+      JSON.stringify({ schemaVersion: 1, players: applied.store }),
+    );
+    update(applied.config);
+    return applied.count;
+  }
+  function reuseStats(overwrite: boolean) {
+    const store = parseObservationStore(localStorage.getItem(observationsKey));
+    const ids = config.selected.filter(
+      (id) =>
+        store[id] &&
+        JSON.stringify(config.inputs[id].observation) !==
+          JSON.stringify(store[id]),
+    );
+    if (!ids.length)
+      throw Error("Não há estatísticas novas na base salva para este grupo.");
+    if (!overwrite && ids.some((id) => config.inputs[id].observation))
+      throw Error(
+        "Autorize substituir estatísticas existentes antes de atualizar o grupo.",
+      );
+    const inputs = { ...config.inputs };
+    for (const id of ids)
+      inputs[id] = { ...inputs[id], observation: structuredClone(store[id]) };
+    update({ ...config, inputs });
+    return ids.length;
   }
   function changeInput(id: string, field: keyof PocInput, value: string) {
     const parsed = ["note", "source"].includes(field)
@@ -131,16 +329,94 @@ function PocStudy({
       ...config,
       inputs: {
         ...config.inputs,
-        [id]: { ...config.inputs[id], [field]: parsed },
+        [id]: {
+          ...config.inputs[id],
+          [field]: parsed,
+          ...(field === "fee" ? { feeBasis: undefined } : {}),
+        },
+      },
+    });
+  }
+  function changeAvailability(
+    id: string,
+    field: keyof PocAvailability,
+    value: string,
+  ) {
+    const current = availabilityFor(config.inputs[id].availability, id);
+    update({
+      ...config,
+      inputs: {
+        ...config.inputs,
+        [id]: {
+          ...config.inputs[id],
+          availability: {
+            ...current,
+            [field]: field === "checkedOn" ? value || null : value,
+            ...(field === "status"
+              ? { checkedOn: todayInBrazil(), note: "" }
+              : {}),
+          },
+        },
       },
     });
   }
   return (
     <>
-      <div className="poc-scope panel">
-        <strong>O que estamos testando</strong>
+      <section className="panel poc-study-picker">
+        <span className="eyebrow">
+          TRÊS GRUPOS DA EQUIPE · CINCO NOMES POR COMPARAÇÃO
+        </span>
+        <h2>Ataque, meio e sucessão na zaga.</h2>
         <p>
-          A recomendação usa restrições primeiro e uma soma ponderada depois.
+          Abra um dos grupos para analisar exatamente os jogadores escolhidos.
+          Cada grupo tem seu próprio orçamento, avaliações e relatório. Estar na
+          lista de pesquisa não confirma viabilidade financeira ou
+          disponibilidade.
+        </p>
+        <div className="poc-study-options">
+          {pocStudies.map((s) => (
+            <button
+              key={s.id}
+              className={`button ${config.studyId === s.id ? "primary" : "secondary"}`}
+              aria-pressed={config.studyId === s.id}
+              onClick={() => changeStudy(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        {study && (
+          <>
+            <p>
+              <strong>{study.intent}</strong>
+            </p>
+            <button
+              className="button secondary"
+              onClick={() => changeRole("st")}
+            >
+              Abrir estudos anteriores
+            </button>
+          </>
+        )}
+        {study && (
+          <p>
+            Orçamento inicial: R$ 15 milhões. O cenário de mais orçamento parte
+            de R$ 40 milhões como hipótese didática; há também um cenário que
+            combina esse valor com uma vaga extra de estrangeiro. Nenhum custo
+            acima do limite passa como viável no cenário inicial. Custos
+            desconhecidos e disponibilidade sem revisão permanecem pendentes.
+          </p>
+        )}
+      </section>
+      <div className="poc-scope panel">
+        <strong>Regra revisada: o melhor avaliado entre os viáveis.</strong>
+        <p>
+          Orçamento, disponibilidade, posição e limite de estrangeiros são
+          filtros. Entre os candidatos que passam, vence a maior nota de
+          encaixe, avaliação esportiva e adequação ao projeto. Sobrar dinheiro
+          ou já estar no elenco não acrescenta pontos à nota.
+        </p>
+        <p>
           Não precisamos prever preço de mercado: taxa e despesas são hipóteses
           de orçamento definidas pela equipe. As notas esportivas começam
           vazias. O estudo fica salvo neste navegador, separado da escalação e
@@ -154,11 +430,52 @@ function PocStudy({
             ? "Rascunho salvo neste navegador."
             : "Não foi possível salvar o rascunho; mantenha esta tela aberta."}
         </p>
+        {previousReport !== null && (
+          <button
+            className="button secondary"
+            onClick={() => download(previousReport)}
+          >
+            <Download size={15} />
+            Baixar última rodada salva
+          </button>
+        )}
+        {previousMethodReports(key).map((r) => (
+          <button
+            key={r.method}
+            className="button secondary"
+            onClick={() => download(r.value)}
+          >
+            <Download size={15} />
+            Baixar rodada anterior · {r.method}
+          </button>
+        ))}
       </div>
+      <PocDataImport
+        key={key}
+        config={config}
+        onApply={importStats}
+        onReuse={reuseStats}
+      />
       <section className="panel poc-prepare">
         <span className="eyebrow">1 · PREPARAR O ESTUDO</span>
         <h2>Defina o contexto e os critérios.</h2>
         <div className="poc-form-grid">
+          {!study && (
+            <label>
+              Posição em análise
+              <select
+                aria-label="Posição do estudo piloto"
+                value={role.id}
+                onChange={(e) => changeRole(e.target.value as PocSlotId)}
+              >
+                {pocRoles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Responsável pelas avaliações
             <input
@@ -198,14 +515,32 @@ function PocStudy({
           </label>
         </div>
         <p>
-          A escalação de referência tem {foreignCount(base)} jogadores
-          classificados como estrangeiros na simulação; o titular é brasileiro.
-          O elenco e os países usam o recorte cadastrado no app. A formação e a
-          vaga ficam fixas durante o estudo. Estar no elenco não garante
-          encaixe; apenas dispensa desembolso inicial de contratação.
+          A escalação de referência tem {pocForeignCount(base)} jogadores
+          classificados como estrangeiros na simulação. O titular desta vaga é{" "}
+          {currentPlayer.name} ({currentPlayer.country}). O elenco e os países
+          usam o recorte cadastrado no app. A formação e a vaga ficam fixas
+          durante cada rodada. Cada posição tem um rascunho separado; trocar a
+          posição encerra a rodada exibida. Estar no elenco não garante encaixe;
+          apenas dispensa desembolso inicial de contratação.
         </p>
+        <div
+          className="poc-position-guide"
+          aria-label="Orientações para avaliar a posição"
+        >
+          <h3>{role.label}: o que observar</h3>
+          <p>{guide.focus}</p>
+          <p>
+            <strong>Indicadores a investigar:</strong> {guide.metrics}
+          </p>
+          <p>{guide.context}</p>
+          <small>
+            Estas são orientações de avaliação. Os indicadores não foram
+            coletados automaticamente nem convertidos em notas. Compare período,
+            competição e minutos equivalentes; dado ausente continua pendente.
+          </small>
+        </div>
         <div className="poc-weight-grid">
-          {(Object.entries(pocCriteria) as [PocCriterion, string][]).map(
+          {(Object.entries(pocSportCriteria) as [PocCriterion, string][]).map(
             ([k, label]) => (
               <label key={k}>
                 Peso de {label}
@@ -226,16 +561,11 @@ function PocStudy({
                   }
                 />
                 <small>
-                  {Object.values(config.weights).reduce((s, v) => s + v, 0) > 0
-                    ? Math.round(
-                        (config.weights[k] /
-                          Object.values(config.weights).reduce(
-                            (s, v) => s + v,
-                            0,
-                          )) *
-                          100,
-                      )
-                    : 0}
+                  {(
+                    pocSportWeights(config)[
+                      k as keyof typeof pocSportCriteria
+                    ] * 100
+                  ).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}
                   % efetivos
                 </small>
               </label>
@@ -245,9 +575,9 @@ function PocStudy({
         <details className="poc-rubrics">
           <summary>Régua de avaliação e fórmula</summary>
           <p>
-            Os pesos iniciais (40/30/20/10) são uma escolha inicial do estudo,
-            não pesos cientificamente calibrados. Antes de preencher, definam o
-            papel esperado do centroavante, o período de observação e o nível
+            Os pesos iniciais (40/30/10) são uma escolha inicial do estudo, não
+            pesos cientificamente calibrados. Antes de preencher, definam o
+            papel esperado para a posição, o período de observação e o nível
             exigido. Dois avaliadores devem usar a mesma régua.
           </p>
           {Object.entries(pocRubrics).map(([k, text]) => (
@@ -256,16 +586,16 @@ function PocStudy({
             </p>
           ))}
           <p>
-            <strong>Custo no orçamento:</strong> 10 × (1 − desembolso ÷
-            orçamento), limitado entre 0 e 10. Desembolso zero recebe 10; sem
-            orçamento, custo positivo recebe 0 e fica bloqueado. Taxa + despesas
-            compõem o desembolso. Custos maiores que o orçamento e restrições de
-            país/estrangeiros impedem a recomendação, independentemente da nota.
+            <strong>Orçamento como filtro:</strong> taxa + despesas compõem o
+            desembolso inicial e precisam caber no orçamento. Sem orçamento, só
+            um desembolso zero passa nesse filtro. Custo não recebe nota, peso
+            ou bônus. País, estrangeiros e disponibilidade continuam impedindo a
+            recomendação quando houver restrição.
           </p>
           <p>
             <strong>Nota final:</strong> soma de nota × peso, dividida pela soma
-            dos pesos. Dados necessários ausentes deixam a análise pendente.
-            Critérios separam função, qualidade, desembolso e projeto para
+            dos três pesos esportivos. Dados necessários ausentes deixam a
+            análise pendente. Critérios separam função, qualidade e projeto para
             reduzir repetição do mesmo julgamento. Empates no topo são mostrados
             como empates.
           </p>
@@ -279,13 +609,191 @@ function PocStudy({
           </a>
         </details>
       </section>
+      <section className="panel poc-scouting">
+        <span className="eyebrow">
+          {study
+            ? "ALVOS DA EQUIPE · FONTES E PENDÊNCIAS"
+            : "ALTERNATIVAS DA SÉRIE B"}
+        </span>
+        <h2>
+          {study
+            ? "Conferir condições para a comparação."
+            : "Prospectar com o orçamento de R$ 15 milhões."}
+        </h2>
+        <p>
+          {prospects.length
+            ? `${prospects.map((p) => p.player.name).join(" e ")} entram como candidatos a investigar para o planejamento de 2027.`
+            : "Esta posição ainda não tem prospectos da Série B com ficha pesquisada. O grupo abaixo usa jogadores do catálogo do app para preparar a análise."}{" "}
+          Notas e despesas não confirmadas ficam em branco. Desempenho em outra
+          divisão e situação contratual não garantem encaixe nem contratação.
+        </p>
+        {!study && (
+          <button
+            className="button secondary"
+            onClick={() =>
+              update({
+                ...config,
+                budget: 15,
+                selected: pocInitialGroup(config),
+              })
+            }
+          >
+            {prospects.length
+              ? "Usar grupo de cinco com Série B"
+              : "Usar grupo inicial de cinco"}
+          </button>
+        )}
+        {!study && (
+          <p>
+            Esse botão retoma o orçamento de R$ 15 milhões, troca a seleção e
+            inicia outra rodada. Suas avaliações e custos anteriores continuam
+            guardados no rascunho.
+          </p>
+        )}
+        <div className="poc-prospect-grid">
+          {prospects.map((prospect) => (
+            <article key={prospect.player.id}>
+              <h3>
+                {prospect.player.name} · {prospect.player.club}
+              </h3>
+              <strong>
+                {prospect.performance ?? `${prospect.goals} gols`} ·{" "}
+                {prospect.competition}
+              </strong>
+              {prospect.statsPublishedOn && (
+                <p>
+                  Dado noticiado em{" "}
+                  {prospect.statsPublishedOn.split("-").reverse().join("/")}.
+                </p>
+              )}
+              {prospect.statsSource && (
+                <a href={prospect.statsSource} target="_blank" rel="noreferrer">
+                  Desempenho publicado
+                  <ExternalLink size={12} />
+                </a>
+              )}
+              <p>{prospect.contract}</p>
+              <a
+                href={prospect.contractSource}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Situação contratual
+                <ExternalLink size={12} />
+              </a>
+              <p>{prospect.financial}</p>
+              {prospect.financialSource && (
+                <a
+                  href={prospect.financialSource}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Fonte financeira ou vínculo
+                  <ExternalLink size={12} />
+                </a>
+              )}
+              <p>{prospect.uncertainty}</p>
+              {prospect.additionalSources?.map((s) => (
+                <a key={s.url} href={s.url} target="_blank" rel="noreferrer">
+                  {s.label} · {s.publishedOn.split("-").reverse().join("/")}
+                  <ExternalLink size={12} />
+                </a>
+              ))}
+              {prospect.userFeeEurMillions !== undefined && (
+                <div className="poc-currency-hypothesis">
+                  <label>
+                    Câmbio EUR/BRL do estudo · hipótese explícita
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      max="1000"
+                      aria-label="Câmbio EUR BRL do estudo"
+                      value={config.eurBrl ?? ""}
+                      onChange={(e) =>
+                        update({
+                          ...config,
+                          eurBrl:
+                            e.target.value === ""
+                              ? null
+                              : Number(e.target.value),
+                        })
+                      }
+                    />
+                  </label>
+                  <button
+                    className="button secondary"
+                    disabled={
+                      !config.eurBrl ||
+                      config.eurBrl <= 0 ||
+                      config.eurBrl > 1000
+                    }
+                    onClick={() =>
+                      update(applyPocUserFee(config, prospect.player.id))
+                    }
+                  >
+                    Aplicar hipótese de € 5,6 mi de Alex Arce
+                  </button>
+                  {config.inputs[prospect.player.id].feeBasis && (
+                    <p>
+                      Taxa aplicada com EUR/BRL ={" "}
+                      {config.inputs[prospect.player.id].feeBasis!.eurBrl}.
+                      Alterar o câmbio exige aplicar novamente; a conversão
+                      original fica documentada.
+                    </p>
+                  )}
+                  <p>
+                    Converte apenas a taxa indicada pela equipe. O câmbio é uma
+                    premissa informada por você, não uma cotação automática.
+                    Despesas e disponibilidade continuam pendentes.
+                  </p>
+                </div>
+              )}
+              {prospect.historicalFeeBrlMillions !== null && (
+                <>
+                  <button
+                    className="button secondary"
+                    disabled={!config.selected.includes(prospect.player.id)}
+                    onClick={() => {
+                      const id = prospect.player.id;
+                      update({
+                        ...config,
+                        inputs: {
+                          ...config.inputs,
+                          [id]: {
+                            ...config.inputs[id],
+                            fee: prospect.historicalFeeBrlMillions,
+                          },
+                        },
+                      });
+                    }}
+                  >
+                    Usar R$ 11,6 mi como hipótese de taxa
+                  </button>
+                  <p>
+                    Aplica somente a taxa histórica em reais como hipótese. Não
+                    preenche despesas, salário, notas ou disponibilidade. Com
+                    orçamento atual, confira o saldo após incluir despesas.
+                    Salário não entra nesse saldo.
+                  </p>
+                </>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="panel poc-data">
         <span className="eyebrow">2 · ANALISAR O GRUPO</span>
-        <h2>{config.selected.length} de 8 centroavantes selecionados.</h2>
+        <h2>
+          {config.selected.length} de {candidates.length} jogadores compatíveis
+          selecionados.
+        </h2>
         <p>
-          O titular fica no grupo para permitir a decisão de manter. Escolha de
-          cinco a oito jogadores. Preencha notas da equipe e argumentos para os
-          selecionados; os custos externos são hipóteses, não cotações reais.
+          {study
+            ? study.intent
+            : "O titular fica no grupo para permitir a decisão de manter. Escolha de cinco a dez jogadores."}{" "}
+          Preencha notas da equipe e argumentos para os selecionados; os custos
+          externos são hipóteses, não cotações reais.
         </p>
         <div className="bulk-table-scroll">
           <table>
@@ -301,7 +809,7 @@ function PocStudy({
               </tr>
             </thead>
             <tbody>
-              {pocPlayers.map((p) => {
+              {candidates.map((p) => {
                 const i = config.inputs[p.id];
                 const checked = config.selected.includes(p.id);
                 const owned = base.squadIds.includes(p.id);
@@ -312,7 +820,11 @@ function PocStudy({
                         type="checkbox"
                         aria-label={`Incluir ${p.name} no estudo`}
                         checked={checked}
-                        disabled={p.id === base.lineup.st}
+                        disabled={
+                          !!study ||
+                          p.id === currentId ||
+                          (!checked && config.selected.length >= 10)
+                        }
                         onChange={(e) =>
                           update({
                             ...config,
@@ -328,8 +840,10 @@ function PocStudy({
                       <small>
                         {p.club} ·{" "}
                         {p.country === "--" ? "País pendente" : p.country}
-                        {p.id === base.lineup.st
-                          ? " · titular"
+                        {p.id === currentId
+                          ? study?.referenceOnly
+                            ? " · titular de referência"
+                            : " · titular"
                           : owned
                             ? " · banco"
                             : ""}
@@ -379,6 +893,122 @@ function PocStudy({
           {selected.map((p) => (
             <details key={p.id} open>
               <summary>Argumentos e evidências · {p.name}</summary>
+              {config.inputs[p.id].observation && (
+                <PocObservationCard
+                  observation={config.inputs[p.id].observation!}
+                />
+              )}
+              {!base.squadIds.includes(p.id) && (
+                <div className="poc-availability">
+                  <strong>Disponibilidade para contratação</strong>
+                  <p>
+                    Uma boa nota não torna o jogador negociável. Negociação
+                    noticiada e indisponibilidade suspendem a candidatura neste
+                    estudo. A hipótese permite um teste controlado, sem afirmar
+                    disponibilidade real. Revise a informação em até 30 dias.
+                  </p>
+                  <label>
+                    Situação no estudo
+                    <select
+                      aria-label={`Disponibilidade de ${p.name} no estudo`}
+                      value={
+                        availabilityFor(config.inputs[p.id].availability, p.id)
+                          .status
+                      }
+                      onChange={(e) =>
+                        changeAvailability(p.id, "status", e.target.value)
+                      }
+                    >
+                      {Object.entries(availabilityLabels).map(([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Data da análise
+                    <input
+                      aria-label={`Data da disponibilidade de ${p.name}`}
+                      type="date"
+                      max={todayInBrazil()}
+                      value={
+                        availabilityFor(config.inputs[p.id].availability, p.id)
+                          .checkedOn ?? ""
+                      }
+                      onChange={(e) =>
+                        changeAvailability(p.id, "checkedOn", e.target.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Fonte da situação
+                    <input
+                      aria-label={`Fonte da disponibilidade de ${p.name}`}
+                      type="url"
+                      maxLength={2000}
+                      value={
+                        availabilityFor(config.inputs[p.id].availability, p.id)
+                          .source
+                      }
+                      onChange={(e) =>
+                        changeAvailability(p.id, "source", e.target.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Motivo ou hipótese
+                    <textarea
+                      aria-label={`Motivo da disponibilidade de ${p.name}`}
+                      rows={3}
+                      maxLength={2000}
+                      value={
+                        availabilityFor(config.inputs[p.id].availability, p.id)
+                          .note
+                      }
+                      onChange={(e) =>
+                        changeAvailability(p.id, "note", e.target.value)
+                      }
+                    />
+                  </label>
+                  {availabilityFor(config.inputs[p.id].availability, p.id)
+                    .source &&
+                    safeSource(
+                      availabilityFor(config.inputs[p.id].availability, p.id)
+                        .source,
+                    ) && (
+                      <a
+                        href={
+                          availabilityFor(
+                            config.inputs[p.id].availability,
+                            p.id,
+                          ).source
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Consultar fonte da situação
+                        <ExternalLink size={12} />
+                      </a>
+                    )}
+                  {availabilityDecision(
+                    availabilityFor(config.inputs[p.id].availability, p.id),
+                    false,
+                  ).blocked && (
+                    <p className="poc-disagreement">
+                      {
+                        availabilityDecision(
+                          availabilityFor(
+                            config.inputs[p.id].availability,
+                            p.id,
+                          ),
+                          false,
+                        ).reason
+                      }
+                    </p>
+                  )}
+                </div>
+              )}
               <label>
                 Argumentos da avaliação
                 <textarea
@@ -475,9 +1105,19 @@ function PocStudy({
                   >
                     <option value="">Escolher antes de ver o resultado…</option>
                     {selected.map((p) => (
-                      <option key={p.id} value={p.id}>
+                      <option
+                        key={p.id}
+                        value={p.id}
+                        disabled={
+                          study?.referenceOnly && p.id === study.targetId
+                        }
+                      >
                         {p.name}
-                        {p.id === base.lineup.st ? " · manter titular" : ""}
+                        {p.id === currentId
+                          ? study?.referenceOnly
+                            ? " · referência; não concorre à reserva"
+                            : " · manter titular"
+                          : ""}
                       </option>
                     ))}
                   </select>
@@ -526,6 +1166,11 @@ function PocStudy({
                   })),
                   declared,
                 );
+                try {
+                  saveReport(key, pocReport(next));
+                } catch {
+                  /* Export remains available in memory. */
+                }
                 setRound(next);
                 setError("");
                 setCase("base");
@@ -545,12 +1190,32 @@ function PocStudy({
       )}
       {round && summary && result && (
         <section className="panel poc-results" id="poc-results">
+          {round.method !== pocMethod(config) && (
+            <p className="bulk-notice">
+              Esta rodada usa {round.method}, uma versão diferente do método
+              atual. O resultado original foi preservado. Exporte-o e inicie uma
+              nova rodada ao revisar os dados; não trate a revisão como
+              validação independente da rodada anterior.
+              <button
+                className="button secondary"
+                onClick={() =>
+                  update({
+                    ...config,
+                    weights: { ...config.weights, affordability: 0 },
+                  })
+                }
+              >
+                Iniciar rodada com regra revisada
+              </button>
+            </p>
+          )}
           <span className="eyebrow">4 · RESULTADOS REGISTRADOS</span>
           <h2>Concordância e explicação da decisão.</h2>
           <p>
             Preparação: {round.config.analyst} · avaliação: {round.assessor}.
             Declaração de avaliação prévia registrada. O resultado é descritivo:
-            cinco cenários do mesmo grupo não são cinco amostras independentes.
+            os {round.cases.length} cenários do mesmo grupo não são amostras
+            independentes.
           </p>
           <div className="poc-metrics">
             <article>
@@ -625,10 +1290,16 @@ function PocStudy({
               <thead>
                 <tr>
                   <th>JOGADOR</th>
-                  <th>NOTA</th>
+                  <th>
+                    {round.method === pocMethod(config)
+                      ? "NOTA ESPORTIVA"
+                      : "NOTA · MÉTODO ANTERIOR"}
+                  </th>
                   <th>ENCAIXE</th>
                   <th>ESPORTE</th>
-                  <th>CUSTO</th>
+                  {round.method !== pocMethod(config) && (
+                    <th>CUSTO · MÉTODO ANTERIOR</th>
+                  )}
                   <th>PROJETO</th>
                   <th>DESEMBOLSO</th>
                   <th>VIABILIDADE</th>
@@ -639,14 +1310,30 @@ function PocStudy({
                   <tr key={r.id}>
                     <td>
                       <strong>{r.name}</strong>
-                      {r.current && <small>Titular atual</small>}
+                      {r.current && (
+                        <small>
+                          {study?.referenceOnly
+                            ? "Titular de referência; não concorre à reserva"
+                            : "Titular atual"}
+                        </small>
+                      )}
                     </td>
-                    <td>{score(r.score)}</td>
+                    <td>
+                      {r.score === null &&
+                      r.availability &&
+                      ["negotiating", "unavailable"].includes(
+                        r.availability.status,
+                      )
+                        ? "Não classificado"
+                        : score(r.score)}
+                    </td>
                     {(
                       [
                         "tactical",
                         "quality",
-                        "affordability",
+                        ...(round.method !== pocMethod(config)
+                          ? ["affordability" as const]
+                          : []),
                         "project",
                       ] as PocCriterion[]
                     ).map((k) => (

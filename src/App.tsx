@@ -163,7 +163,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
   const [state, setState] = useState<AppState>(() => initialState("inter"));
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<View>(() =>
+    window.location.hash === "#estudo-piloto" ? "poc" : "overview",
+  );
   const [selectedSlot, setSelectedSlot] = useState("st");
   const [profilePlayerId, setProfilePlayerId] = useState<string | null>(null);
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
@@ -198,7 +200,7 @@ export default function App() {
     }
     setState(nextState);
     setUser(next);
-    setView("overview");
+    setView(window.location.hash === "#estudo-piloto" ? "poc" : "overview");
     setSelectedSlot("st");
     setLoading(false);
     if (next.id === "guest") {
@@ -323,6 +325,13 @@ export default function App() {
       }
   }
   function navigate(next: View) {
+    if (next === "poc") window.history.replaceState(null, "", "#estudo-piloto");
+    else if (window.location.hash === "#estudo-piloto")
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
     setView(next);
     setMenuOpen(false);
     setModal(null);
@@ -330,6 +339,7 @@ export default function App() {
     if (next === "overview") setLineupVisit((n) => n + 1);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
+  useEffect(()=>{const openStudy=()=>{if(window.location.hash==='#estudo-piloto'){setView('poc');setMenuOpen(false);setModal(null);window.scrollTo({top:0,behavior:'instant'});}};window.addEventListener('hashchange',openStudy);return()=>window.removeEventListener('hashchange',openStudy);},[]);
   useLayoutEffect(() => {
     if (view === "overview" && lineupVisit > 0)
       lineupRef.current?.scrollIntoView({
@@ -699,6 +709,23 @@ export default function App() {
             )}
           </div>
 
+          {view === "overview" && (
+            <div className="poc-shortcut panel">
+              <div>
+                <strong>Prova de conceito · Internacional</strong>
+                <p>
+                  Compare os grupos de ataque, meio e zaga definidos pela equipe.
+                </p>
+              </div>
+              <button
+                className="button primary"
+                onClick={() => navigate("poc")}
+              >
+                Abrir Estudo piloto
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          )}
           {["overview", "market"].includes(view) && (
             <>
               <div className="team-strip">

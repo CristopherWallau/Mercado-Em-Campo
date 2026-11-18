@@ -88,7 +88,10 @@ export const assessmentKey = (state: AppState, slotId: string, id: string) =>
   `${state.clubId}|${state.formation}|${state.recommendation.policy.objective}|${slotId}|${id}`;
 export const costPlan = (state: AppState, id: string) =>
   state.recommendation.plans[planKey(state, id)];
-export function plannedOutlay(state: AppState, p: Player) {
+export function plannedOutlay(
+  state: AppState,
+  p: Pick<Player, "id" | "estimatedFee">,
+) {
   if (state.squadIds.includes(p.id)) return 0;
   const plan = costPlan(state, p.id);
   return plan?.transferFee !== null && plan?.transferFee !== undefined

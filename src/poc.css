@@ -5,6 +5,24 @@
   min-width: 0;
   padding-bottom: 25px;
 }
+.poc-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  margin-bottom: 22px;
+}
+.poc-shortcut strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.poc-shortcut p {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-top: 7px;
+}
 .poc-workspace > .panel {
   min-width: 0;
   padding: 26px;
@@ -81,13 +99,71 @@
 }
 .poc-form-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
   margin-top: 23px;
 }
+.poc-position-guide {
+  padding: 18px;
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--green);
+  border-radius: 10px;
+  background: var(--soft);
+}
+.poc-position-guide small {
+  display: block;
+  line-height: 1.8;
+  margin-top: 12px;
+}
+.poc-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block: 18px;
+}
+.poc-data-import .button {
+  white-space: normal;
+  height: auto;
+  min-height: 42px;
+}
+.poc-data-import > label {
+  margin-top: 16px;
+}
+.poc-import-overwrite {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.8;
+}
+.poc-observation {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-block: 16px;
+  background: var(--soft);
+  min-width: 0;
+}
+.poc-observation-warning {
+  color: var(--muted);
+  font-size: 10px !important;
+}
+.poc-study-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.poc-study-options .button {
+  white-space: normal;
+  min-width: 0;
+  height: auto;
+  line-height: 1.6;
+}
 .poc-weight-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
   margin-block: 22px;
 }
@@ -137,6 +213,19 @@
   padding: 15px;
 }
 .poc-evidence-inputs label {
+  margin-top: 16px;
+}
+.poc-availability {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.poc-availability > strong {
+  font-size: 12px;
+}
+.poc-scope > button {
   margin-top: 16px;
 }
 .poc-pending {
@@ -242,7 +331,39 @@
   border-radius: 9px;
   margin-top: 22px !important;
 }
+.poc-prospect-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+.poc-prospect-grid article {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  min-width: 0;
+}
+.poc-prospect-grid article > strong {
+  display: block;
+  color: var(--green);
+  font-size: 15px;
+  margin-top: 12px;
+}
+.poc-scouting .button {
+  margin-top: 18px;
+  white-space: normal;
+}
 @media (max-width: 700px) {
+  .poc-prospect-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .poc-shortcut {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px;
+    gap: 15px;
+  }
   .mobile-tabs > button {
     min-width: 0;
     flex: 1 1 0;
@@ -265,6 +386,7 @@
     letter-spacing: 1px;
   }
   .poc-form-grid,
+  .poc-study-options,
   .poc-case-choices,
   .poc-comparisons,
   .poc-metrics {

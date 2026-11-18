@@ -3,17 +3,62 @@ import { initialState, eligibility, foreignCount } from "./domain.ts";
 import { planKey } from "./recommendation.ts";
 import type { AppState } from "./domain.ts";
 import { todayInBrazil } from "./valuation.ts";
+import {
+  initialAvailability,
+  parseAvailability,
+  availabilityDecision,
+} from "./poc-availability.ts";
+import type { PocAvailability } from "./poc-availability.ts";
+import { pocProspects } from "./poc-prospects.ts";
+import type { PocCandidate, PocProspect } from "./poc-prospects.ts";
+import { compatible, getSlots } from "./formations.ts";
+import { pocRoles, pocRole, pocPositionGuides } from "./poc-roles.ts";
+import type { PocSlotId } from "./poc-roles.ts";
+import { pocStudies, pocStudy } from "./poc-studies.ts";
+import { pocTargets } from "./poc-targets.ts";
+import type { PocStudyId } from "./poc-studies.ts";
+import { parseObservation, derivedObservation } from "./poc-observations.ts";
+import type { PocObservation } from "./poc-observations.ts";
 
-export const POC_METHOD = "centroavantes-decisao-v1";
-export const pocPlayers = players.filter((p) => p.real && p.position === "CA");
+export const POC_METHOD = "recomendacao-esportiva-v5";
+export const POC_MAX_PLAYERS = 10;
+export const pocPlayers: PocCandidate[] = [
+  ...players.filter((p) => p.real),
+  ...pocProspects.map((p) => p.player),
+];
 export const pocCriteria = {
   tactical: "Encaixe na função",
   quality: "Avaliação esportiva",
   affordability: "Custo no orçamento",
   project: "Adequação ao projeto",
 };
+export const pocSportCriteria = {
+  tactical: pocCriteria.tactical,
+  quality: pocCriteria.quality,
+  project: pocCriteria.project,
+};
+export type PocSportCriterion = keyof typeof pocSportCriteria;
+export const pocSportWeights = (c: Pick<PocConfig, "weights">) => {
+  const sum = Object.keys(pocSportCriteria).reduce(
+    (s, k) => s + c.weights[k as PocSportCriterion],
+    0,
+  );
+  return Object.fromEntries(
+    Object.keys(pocSportCriteria).map((k) => [
+      k,
+      sum ? c.weights[k as PocSportCriterion] / sum : 0,
+    ]),
+  ) as Record<PocSportCriterion, number>;
+};
 export type PocCriterion = keyof typeof pocCriteria;
 export type PocInput = {
+  observation?: PocObservation;
+  feeBasis?: {
+    amountEurMillions: number;
+    eurBrl: number;
+    kind: "user-hypothesis";
+  };
+  availability?: PocAvailability;
   tactical: number | null;
   quality: number | null;
   project: number | null;
@@ -23,6 +68,9 @@ export type PocInput = {
   source: string;
 };
 export type PocConfig = {
+  studyId?: PocStudyId;
+  eurBrl?: number | null;
+  slotId?: PocSlotId;
   clubId: string;
   analyst: string;
   budget: number;
@@ -48,27 +96,113 @@ export const emptyPocInput = (): PocInput => ({
   note: "",
   source: "",
 });
-export function initialPoc(clubId = "inter"): PocConfig {
+export function pocFind(id: string): PocCandidate {
+  const p = pocPlayers.find((p) => p.id === id);
+  if (!p) throw Error("Jogador não encontrado no estudo.");
+  return p;
+}
+export function pocBase(c: Pick<PocConfig, "clubId" | "slotId" | "studyId">) {
+  const base = initialState(c.clubId);
+  if (c.clubId === "inter") {
+    base.squadIds = [
+      ...new Set([
+        ...base.squadIds,
+        ...pocProspects.filter((p) => p.ownedByInter).map((p) => p.player.id),
+      ]),
+    ];
+  }
+  const study = pocStudy(c);
+  if (study) {
+    base.lineup[study.slotId] = study.targetId;
+    // The team's scenario explicitly treats Bruno Henrique as a bench option.
+    if (study.id === "midfield") {
+      for (const slot of Object.keys(base.lineup))
+        if (
+          slot !== study.slotId &&
+          base.lineup[slot] === "inter-bruno-henrique"
+        )
+          base.lineup[slot] = "inter-calebe";
+    }
+  }
+  return base;
+}
+export const pocForeignCount = (state: AppState) =>
+  foreignCount(state, pocFind);
+export function pocCandidates(
+  c: Pick<PocConfig, "clubId" | "slotId" | "studyId">,
+) {
+  const study = pocStudy(c);
+  if (study) return study.candidateIds.map(pocFind);
+  const base = pocBase(c);
+  const role = pocRole(c);
+  const slot = getSlots("4-3-3").find((s) => s.id === role.id)!;
+  return pocPlayers.filter(
+    (p) =>
+      !pocTargets.some((t) => t.player.id === p.id) &&
+      compatible(p, slot) &&
+      (p.id === base.lineup[role.id] ||
+        !Object.values(base.lineup).includes(p.id)),
+  );
+}
+export function pocInitialGroup(
+  c: Pick<PocConfig, "clubId" | "slotId" | "studyId">,
+) {
+  const study = pocStudy(c);
+  if (study) return [...study.candidateIds];
+  const base = pocBase(c);
+  const current = base.lineup[pocRole(c).id]!;
+  const candidates = pocCandidates(c);
+  const preferred =
+    pocRole(c).id === "st"
+      ? [
+          current,
+          "inter-sanabria",
+          "gremio-braithwaite",
+          "crb-mikael",
+          "sport-perotti",
+        ]
+      : [
+          current,
+          ...pocProspects
+            .filter((p) => p.player.position === pocRole(c).position)
+            .map((p) => p.player.id),
+          ...candidates
+            .filter((p) => base.squadIds.includes(p.id))
+            .map((p) => p.id),
+          ...candidates.map((p) => p.id),
+        ];
+  return [...new Set(preferred)]
+    .filter((id) => candidates.some((p) => p.id === id))
+    .slice(0, 5);
+}
+export const pocMethod = (_c: Pick<PocConfig, "slotId" | "studyId">) =>
+  POC_METHOD;
+export function initialPoc(
+  clubId = "inter",
+  slotId: PocSlotId = "st",
+): PocConfig {
   const base = initialState(clubId);
-  const current = base.lineup.st!;
   return {
+    slotId,
     clubId,
     analyst: "",
     budget: 15,
     foreignLimit: base.foreignLimit,
-    weights: { tactical: 40, quality: 30, affordability: 20, project: 10 },
-    selected: [
-      ...new Set([
-        current,
-        "inter-alerrandro",
-        "inter-sanabria",
-        "gremio-carlos-vinicius",
-        "palmeiras-vitor-roque",
-        "palmeiras-lopez",
+    weights: { tactical: 40, quality: 30, affordability: 0, project: 10 },
+    selected: pocInitialGroup({ clubId, slotId }),
+    inputs: Object.fromEntries(
+      pocPlayers.map((p) => [
+        p.id,
+        { ...emptyPocInput(), availability: initialAvailability(p.id) },
       ]),
-    ].slice(0, 5),
-    inputs: Object.fromEntries(pocPlayers.map((p) => [p.id, emptyPocInput()])),
+    ),
   };
+}
+export function initialPocStudy(studyId: PocStudyId): PocConfig {
+  const study = pocStudies.find((s) => s.id === studyId)!;
+  const c = { ...initialPoc("inter", study.slotId), studyId, eurBrl: null };
+  c.selected = [...study.candidateIds];
+  return c;
 }
 const bounded = (n: unknown, max: number) =>
   typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= max;
@@ -87,6 +221,14 @@ export function parsePoc(input: unknown): PocConfig {
   const c = input as PocConfig;
   if (
     !clubs.some((x) => x.id === c.clubId && x.id !== "demo") ||
+    (c.studyId !== undefined &&
+      (!pocStudies.some((s) => s.id === c.studyId) ||
+        c.clubId !== "inter" ||
+        pocStudy(c)!.slotId !== c.slotId)) ||
+    (c.eurBrl !== undefined &&
+      c.eurBrl !== null &&
+      (!bounded(c.eurBrl, 1000) || c.eurBrl === 0)) ||
+    (c.slotId !== undefined && !pocRoles.some((r) => r.id === c.slotId)) ||
     !text(c.analyst, 100) ||
     !bounded(c.budget, 10000) ||
     !bounded(c.foreignLimit, 11) ||
@@ -98,17 +240,23 @@ export function parsePoc(input: unknown): PocConfig {
     ) ||
     !Array.isArray(c.selected) ||
     c.selected.length < 1 ||
-    c.selected.length > 8 ||
+    c.selected.length > POC_MAX_PLAYERS ||
     new Set(c.selected).size !== c.selected.length ||
-    !c.selected.every((id) => pocPlayers.some((p) => p.id === id)) ||
-    !c.selected.includes(initialState(c.clubId).lineup.st!) ||
+    !c.selected.every((id) => pocCandidates(c).some((p) => p.id === id)) ||
+    (pocStudy(c)
+      ? c.selected.length !== 5
+      : !c.selected.includes(pocBase(c).lineup[pocRole(c).id]!)) ||
     !c.inputs ||
     typeof c.inputs !== "object"
   )
     throw Error("Confira os parâmetros do estudo.");
   const inputs: Record<string, PocInput> = {};
   for (const p of pocPlayers) {
-    const i = c.inputs[p.id];
+    const i =
+      c.inputs[p.id] ??
+      (p.position !== "CA" || pocProspects.some((x) => x.player.id === p.id)
+        ? emptyPocInput()
+        : undefined);
     if (
       !i ||
       !["tactical", "quality", "project"].every(
@@ -120,7 +268,22 @@ export function parsePoc(input: unknown): PocConfig {
       !url(i.source)
     )
       throw Error(`Dados inválidos de ${p.name}.`);
+    if (
+      i.feeBasis &&
+      (i.feeBasis.kind !== "user-hypothesis" ||
+        !bounded(i.feeBasis.amountEurMillions, 10000) ||
+        !bounded(i.feeBasis.eurBrl, 1000) ||
+        i.feeBasis.eurBrl <= 0 ||
+        i.fee !==
+          Number((i.feeBasis.amountEurMillions * i.feeBasis.eurBrl).toFixed(8)))
+    )
+      throw Error(`Confira a conversão da taxa de ${p.name}.`);
     inputs[p.id] = {
+      ...(i.observation !== undefined
+        ? { observation: parseObservation(i.observation) }
+        : {}),
+      ...(i.feeBasis ? { feeBasis: { ...i.feeBasis } } : {}),
+      availability: parseAvailability(i.availability, p.id),
       tactical: i.tactical,
       quality: i.quality,
       project: i.project,
@@ -131,17 +294,20 @@ export function parsePoc(input: unknown): PocConfig {
     };
   }
   return {
+    ...(c.studyId ? { studyId: c.studyId } : {}),
+    ...(c.eurBrl !== undefined ? { eurBrl: c.eurBrl } : {}),
+    slotId: c.slotId ?? "st",
     clubId: c.clubId,
     analyst: c.analyst.trim(),
     budget: c.budget,
     foreignLimit: c.foreignLimit,
-    weights: { ...c.weights },
+    weights: { ...c.weights, affordability: 0 },
     selected: [...c.selected],
     inputs,
   };
 }
 export function pocState(c: PocConfig): AppState {
-  const state = initialState(c.clubId);
+  const state = pocBase(c);
   state.budget = c.budget;
   state.foreignLimit = c.foreignLimit;
   for (const id of c.selected) {
@@ -158,7 +324,37 @@ export function pocState(c: PocConfig): AppState {
   }
   return state;
 }
+export function applyPocUserFee(c: PocConfig, playerId: string): PocConfig {
+  const prospect = pocProspects.find((p) => p.player.id === playerId);
+  const amount = prospect?.userFeeEurMillions;
+  if (
+    amount === undefined ||
+    !c.eurBrl ||
+    c.eurBrl <= 0 ||
+    !Number.isFinite(c.eurBrl)
+  )
+    throw Error(
+      "Informe um câmbio positivo para converter a hipótese da equipe.",
+    );
+  return {
+    ...c,
+    inputs: {
+      ...c.inputs,
+      [playerId]: {
+        ...c.inputs[playerId],
+        fee: Number((amount * c.eurBrl).toFixed(8)),
+        feeBasis: {
+          amountEurMillions: amount,
+          eurBrl: c.eurBrl,
+          kind: "user-hypothesis",
+        },
+      },
+    },
+  };
+}
 export type PocRow = {
+  availability?: PocAvailability;
+  availabilityLabel?: string;
   id: string;
   name: string;
   country: string;
@@ -171,60 +367,89 @@ export type PocRow = {
   reasons: string[];
   pending: string[];
 };
-export function rankPoc(c: PocConfig): {
+export function rankPoc(
+  c: PocConfig,
+  on = todayInBrazil(),
+): {
   rows: PocRow[];
   topIds: string[];
   state: AppState;
 } {
   const state = pocState(c);
-  const sum = Object.values(c.weights).reduce((s, n) => s + n, 0);
+  const weights = pocSportWeights(c);
+  const sum = Object.keys(pocSportCriteria).reduce(
+    (s, k) => s + c.weights[k as PocSportCriterion],
+    0,
+  );
   const rows = c.selected
     .map((id) => {
       const p = pocPlayers.find((p) => p.id === id)!;
       const input = c.inputs[id];
       const owned = state.squadIds.includes(id);
-      const pending: string[] = [];
+      const availability = parseAvailability(input.availability, id);
+      const decision = availabilityDecision(availability, owned, on);
+      const pending: string[] = [...decision.pending];
+      const excludedByAvailability =
+        !owned && decision.blocked && decision.pending.length === 0;
       const cost = owned
         ? 0
         : input.fee === null || input.extras === null
           ? null
           : Number((input.fee + input.extras).toFixed(8));
-      if (cost === null) pending.push("Taxa e despesas da hipótese pendentes");
-      if (!input.note.trim()) pending.push("Argumentos da avaliação pendentes");
+      if (!excludedByAvailability && cost === null)
+        pending.push("Taxa e despesas da hipótese pendentes");
+      if (!excludedByAvailability && !input.note.trim())
+        pending.push("Argumentos da avaliação pendentes");
       const parts = {
         tactical: input.tactical,
         quality: input.quality,
         project: input.project,
-        affordability:
-          cost === null
-            ? null
-            : cost === 0
-              ? 10
-              : c.budget === 0
-                ? 0
-                : Math.max(0, 10 * (1 - cost / c.budget)),
+        affordability: null,
       };
-      for (const key of Object.keys(pocCriteria) as PocCriterion[])
-        if (c.weights[key] > 0 && parts[key] === null)
+      for (const key of Object.keys(pocSportCriteria) as PocSportCriterion[])
+        if (
+          !excludedByAvailability &&
+          c.weights[key] > 0 &&
+          parts[key] === null
+        )
           pending.push(`${pocCriteria[key]} pendente`);
       if (!sum) pending.push("Defina pelo menos um peso positivo");
       // Missing study costs never fall back to the fictional catalog prices.
-      const reasons =
-        cost === null
-          ? ["Custo do estudo não informado"]
-          : eligibility(state, "st", p);
-      const score = pending.length
-        ? null
-        : (Object.keys(pocCriteria) as PocCriterion[]).reduce(
-            (s, k) => s + ((parts[k] ?? 0) * c.weights[k]) / sum,
-            0,
-          );
+      const reasons = [
+        ...(decision.reason ? [decision.reason] : []),
+        ...(pocStudy(c)?.referenceOnly && id === pocStudy(c)!.targetId
+          ? ["Titular de referência; não concorre à vaga de reserva"]
+          : []),
+        ...(id === state.lineup[pocRole(c).id] &&
+        pocForeignCount(state) > c.foreignLimit
+          ? ["Limite de estrangeiros"]
+          : []),
+        ...(excludedByAvailability
+          ? []
+          : cost === null
+            ? ["Custo do estudo não informado"]
+            : eligibility(
+                state,
+                pocRole(c).id,
+                { ...p, estimatedFee: cost },
+                pocFind,
+              )),
+      ];
+      const score =
+        pending.length || excludedByAvailability
+          ? null
+          : (Object.keys(pocSportCriteria) as PocSportCriterion[]).reduce(
+              (s, k) => s + (parts[k] ?? 0) * weights[k],
+              0,
+            );
       return {
+        availability,
+        availabilityLabel: decision.label,
         id,
         name: p.name,
         country: p.country,
         club: p.club,
-        current: id === state.lineup.st,
+        current: id === state.lineup[pocRole(c).id],
         owned,
         cost,
         score,
@@ -239,7 +464,6 @@ export function rankPoc(c: PocConfig): {
         Number(b.score !== null) - Number(a.score !== null) ||
         (b.score ?? 0) - (a.score ?? 0) ||
         Number(b.current) - Number(a.current) ||
-        (a.cost ?? Infinity) - (b.cost ?? Infinity) ||
         a.id.localeCompare(b.id),
     );
   const best = rows.find((r) => !r.reasons.length && r.score !== null);
@@ -265,22 +489,35 @@ export function pocProblems(c: PocConfig) {
     return [(error as Error).message];
   }
   const problems: string[] = [];
-  if (c.foreignLimit < foreignCount(initialState(c.clubId)))
+  const base = pocBase(c);
+  const current = pocPlayers.find((p) => p.id === base.lineup[pocRole(c).id]);
+  if (
+    c.foreignLimit <
+    pocForeignCount(base) - Number(!!current && current.country !== "BR")
+  )
     problems.push(
       "O limite precisa comportar os estrangeiros das outras posições já escaladas.",
     );
   if (c.selected.length < 5)
-    problems.push("Selecione entre cinco e oito jogadores.");
+    problems.push("Selecione entre cinco e dez jogadores.");
   if (!c.analyst.trim())
     problems.push("Identifique quem preparou as avaliações.");
-  if (!Object.values(c.weights).some((w) => w > 0))
-    problems.push("Ative pelo menos um critério.");
+  if (
+    !Object.keys(pocSportCriteria).some(
+      (k) => c.weights[k as PocSportCriterion] > 0,
+    )
+  )
+    problems.push("Ative pelo menos um critério esportivo.");
   for (const row of rankPoc(c).rows)
     if (row.pending.length)
       problems.push(`${row.name}: ${row.pending.join("; ")}.`);
   for (const id of c.selected)
     for (const key of ["tactical", "quality", "project"] as const)
       if (
+        !availabilityDecision(
+          parseAvailability(c.inputs[id].availability, id),
+          base.squadIds.includes(id),
+        ).blocked &&
         c.inputs[id][key] === null &&
         !problems.some((p) =>
           p.startsWith(pocPlayers.find((p) => p.id === id)!.name + ":"),
@@ -292,6 +529,10 @@ export function pocProblems(c: PocConfig) {
   return problems;
 }
 export function pocCases(c: PocConfig) {
+  const largerBudget = Math.min(
+    10000,
+    Math.max(c.studyId ? 40 : 30, c.budget * 2),
+  );
   return [
     { id: "base", label: "Cenário inicial", config: c },
     {
@@ -302,7 +543,7 @@ export function pocCases(c: PocConfig) {
     {
       id: "budget",
       label: "Mais orçamento",
-      config: { ...c, budget: Math.min(10000, Math.max(30, c.budget * 2)) },
+      config: { ...c, budget: largerBudget },
     },
     {
       id: "foreign",
@@ -314,15 +555,28 @@ export function pocCases(c: PocConfig) {
       label: "Prioridade ao encaixe tático",
       config: {
         ...c,
-        weights: { tactical: 60, quality: 20, affordability: 10, project: 10 },
+        weights: { tactical: 60, quality: 20, affordability: 0, project: 10 },
       },
     },
+    ...(c.studyId
+      ? [
+          {
+            id: "budget-foreign",
+            label: "Mais orçamento e vaga de estrangeiro",
+            config: {
+              ...c,
+              budget: largerBudget,
+              foreignLimit: Math.min(11, c.foreignLimit + 1),
+            },
+          },
+        ]
+      : []),
   ];
 }
 export function pocSensitivity(c: PocConfig) {
   const base = rankPoc(c);
   const variants = [];
-  for (const key of Object.keys(pocCriteria) as PocCriterion[])
+  for (const key of Object.keys(pocSportCriteria) as PocSportCriterion[])
     if (c.weights[key] > 0)
       for (const factor of [0.8, 1.2]) {
         const altered = {
@@ -366,9 +620,22 @@ export function pocChecks(c: PocConfig) {
         },
       },
     }).rows.find((r) => r.id === row.id)!;
-    return changed.score !== null && changed.score + 1e-10 >= row.score!;
+    return (
+      row.score === null ||
+      (changed.score !== null && changed.score + 1e-10 >= row.score)
+    );
   });
   return [
+    {
+      label: "Indisponibilidade tem precedência sobre a nota",
+      pass: original.topIds.every(
+        (id) =>
+          !availabilityDecision(
+            parseAvailability(c.inputs[id].availability, id),
+            original.state.squadIds.includes(id),
+          ).blocked,
+      ),
+    },
     {
       label: "Nenhum bloqueado aparece entre os recomendados",
       pass: original.topIds.every(
@@ -387,20 +654,54 @@ export function pocChecks(c: PocConfig) {
         .filter((r) => !r.reasons.length)
         .every((r) => !larger.rows.find((x) => x.id === r.id)!.reasons.length),
     },
+    {
+      label: "Custo e orçamento não alteram a nota esportiva",
+      pass: original.rows.every((r) => {
+        const other = larger.rows.find((x) => x.id === r.id)!;
+        return r.score === other.score;
+      }),
+    },
     { label: "Melhorar uma nota não reduz a nota final", pass: higher },
   ];
 }
 export type PocChoice = { caseId: string; expectedId: string; reason: string };
 export type PocRound = {
+  statisticalEvidence?: {
+    id: string;
+    observation: PocObservation;
+    derived: ReturnType<typeof derivedObservation>;
+  }[];
+  scoring?: {
+    objective: "best-sporting-score-among-feasible";
+    costRole: "feasibility-only";
+    criteria: Record<PocSportCriterion, string>;
+    normalizedWeights: Record<PocSportCriterion, number>;
+  };
+  study?: {
+    id: string;
+    intent: string;
+    targetId: string;
+    retiring: boolean;
+    referenceOnly: boolean;
+    candidateIds: string[];
+  };
+  prospectEvidence?: PocProspect[];
   id: string;
-  method: typeof POC_METHOD;
+  method: string;
   createdAt: string;
   assessor: string;
   blindDeclared: true;
   config: PocConfig;
   context: {
     formation: "4-3-3";
-    slot: "st";
+    slot: PocSlotId;
+    role?: {
+      label: string;
+      position: string;
+      focus: string;
+      metrics: string;
+      context: string;
+    };
     foreignCount: number;
     lineup: { id: string; name: string; country: string }[];
   };
@@ -443,6 +744,8 @@ export function recordPocRound(
     if (
       !choice ||
       !c.selected.includes(choice.expectedId) ||
+      (pocStudy(c)?.referenceOnly &&
+        choice.expectedId === pocStudy(c)!.targetId) ||
       !choice.reason.trim() ||
       choice.reason.length > 1000
     )
@@ -461,22 +764,47 @@ export function recordPocRound(
       agreement: result.topIds.includes(choice.expectedId),
     };
   });
-  const base = initialState(c.clubId);
+  const base = pocBase(c);
+  const study = pocStudy(c);
   return {
+    ...(study
+      ? { study: { ...study, candidateIds: [...study.candidateIds] } }
+      : {}),
     id: crypto.randomUUID(),
-    method: POC_METHOD,
+    scoring: {
+      objective: "best-sporting-score-among-feasible",
+      costRole: "feasibility-only",
+      criteria: { ...pocSportCriteria },
+      normalizedWeights: pocSportWeights(c),
+    },
+    statisticalEvidence: c.selected
+      .filter((id) => c.inputs[id].observation)
+      .map((id) => ({
+        id,
+        observation: structuredClone(c.inputs[id].observation!),
+        derived: derivedObservation(c.inputs[id].observation!),
+      })),
+    prospectEvidence: structuredClone(
+      pocProspects.filter((p) => c.selected.includes(p.player.id)),
+    ),
+    method: pocMethod(c),
     createdAt: new Date().toISOString(),
     assessor: assessor.trim(),
     blindDeclared: true,
     config: structuredClone(c),
     context: {
       formation: "4-3-3",
-      slot: "st",
-      foreignCount: foreignCount(base),
+      slot: pocRole(c).id,
+      role: {
+        label: pocRole(c).label,
+        position: pocRole(c).position,
+        ...pocPositionGuides[pocRole(c).position],
+      },
+      foreignCount: pocForeignCount(base),
       lineup: Object.values(base.lineup)
         .filter((id): id is string => !!id)
         .map((id) => {
-          const p = players.find((p) => p.id === id)!;
+          const p = pocFind(id);
           return { id, name: p.name, country: p.country };
         }),
     },
@@ -497,7 +825,7 @@ export function pocSummary(round: PocRound) {
 export function pocReport(round: PocRound) {
   return {
     schemaVersion: 1,
-    method: POC_METHOD,
+    method: round.method,
     generatedOn: todayInBrazil(),
     purpose:
       "Prova de conceito de recomendação contextual, com hipóteses de custo e avaliações da equipe. Não é validação de preço ou precisão populacional.",
@@ -508,7 +836,7 @@ export function pocReport(round: PocRound) {
       "Notas esportivas são julgamentos documentados, não estatísticas automáticas.",
       "Custos externos são hipóteses do estudo, não preços pedidos.",
       "Declaração de avaliação prévia é autorrelatada; exige aplicação independente pela equipe.",
-      "Cinco cenários com o mesmo grupo são relacionados e não são cinco amostras independentes.",
+      "Os cenários com o mesmo grupo são relacionados e não são amostras independentes.",
       "Concordância descritiva com especialistas não prova capacidade de prever transferências.",
     ],
     round,

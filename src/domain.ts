@@ -49,9 +49,16 @@ export const currentPlayers = (state: AppState) =>
   Object.values(state.lineup)
     .filter((id): id is string => !!id)
     .map(findPlayer);
-export const isForeign = (player: Player) => player.country !== "BR";
-export const foreignCount = (state: AppState) =>
-  currentPlayers(state).filter(isForeign).length;
+export const isForeign = (player: Pick<Player, "country">) =>
+  player.country !== "BR";
+export const foreignCount = (
+  state: AppState,
+  resolve: (id: string) => Pick<Player, "country"> = findPlayer,
+) =>
+  Object.values(state.lineup)
+    .filter((id): id is string => !!id)
+    .map(resolve)
+    .filter(isForeign).length;
 export const playerScore = (player: Player, state: AppState) => {
   const evaluation = state.evaluations[player.id];
   if (player.real) return evaluation?.grade ?? 0;
@@ -61,8 +68,10 @@ export const playerScore = (player: Player, state: AppState) => {
 };
 export const ownValue = (player: Player, state: AppState) =>
   state.evaluations[player.id]?.marketValue ?? player.baseValue;
-export const acquisitionCost = (state: AppState, player: Player) =>
-  plannedOutlay(state, player);
+export const acquisitionCost = (
+  state: AppState,
+  player: Pick<Player, "id" | "estimatedFee">,
+) => plannedOutlay(state, player);
 export function initialState(clubId = "demo"): AppState {
   const roster = players.filter((p) => p.clubId === clubId);
   const state: AppState = {
@@ -103,14 +112,13 @@ export function initialState(clubId = "demo"): AppState {
 export const eligibility = (
   state: AppState,
   slotId: string,
-  candidate: Player,
+  candidate: Pick<Player, "id" | "country" | "position" | "estimatedFee">,
+  resolve: (id: string) => Pick<Player, "country"> = findPlayer,
 ): string[] => {
   const slot = getSlots(state.formation).find((s) => s.id === slotId);
   if (!slot) return ["Posição inválida"];
   if (candidate.id === state.lineup[slotId]) return [];
-  const current = state.lineup[slotId]
-    ? findPlayer(state.lineup[slotId])
-    : null;
+  const current = state.lineup[slotId] ? resolve(state.lineup[slotId]) : null;
   const reasons: string[] = [];
   const wageCap = state.recommendation.policy.monthlyWageCapThousands;
   if (!state.squadIds.includes(candidate.id) && wageCap !== null) {
@@ -129,7 +137,7 @@ export const eligibility = (
   )
     reasons.push("Acima do orçamento");
   if (
-    foreignCount(state) -
+    foreignCount(state, resolve) -
       Number(!!current && isForeign(current)) +
       Number(isForeign(candidate)) >
     state.foreignLimit

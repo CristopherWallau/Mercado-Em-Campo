@@ -56,7 +56,7 @@ export const getSlots = (formation: Formation): Slot[] =>
       position: point?.[2] ?? slot.position,
     };
   });
-export const compatible = (player: Player, slot: Slot) =>
+export const compatible = (player: Pick<Player, "position">, slot: Slot) =>
   player.position === slot.position ||
   (["VOL", "MEI"].includes(player.position) &&
     ["VOL", "MEI"].includes(slot.position));

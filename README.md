@@ -40,7 +40,8 @@ O banco das contas é criado em `.data/mercado.sqlite`. Essa pasta não vai para
 - Pódio que considera posição, saldo, titulares já escalados e limite de estrangeiros após a substituição.
 - Mercado com cards ou tabela, busca sem acento, filtros combináveis de posição, clube, país da base, idade e custo máximo; favoritos, viabilidade e ordenação por nota, idade, custo ou valor atribuído. Paginação de 12 atletas.
 - Comparação de até três jogadores entre diferentes buscas, com nota, idade, posição, custo, valor próprio e restrições no mesmo cenário. No celular, a tabela desliza horizontalmente.
-- **Preços MC**: pesquisa da última janela concluída cadastrada, 30 registros com fontes, condições da negociação, motivos de exclusão e exportação da base/análise. Piloto com dez centroavantes; oito pertencem ao catálogo e dois são alvos de pesquisa externos.
+- **Preços MC**: pesquisa da última janela concluída cadastrada, 30 registros com fontes, condições da negociação, motivos de exclusão e exportação da base/análise. Piloto com os oito centroavantes do catálogo principal.
+- **Estudo piloto**: de cinco a dez candidatos por vaga do 4–3–3, com rascunhos separados e quatro prospectos de clubes da Série B com fichas de pesquisa e fontes.
 - Caderno de avaliações com nota, valor próprio, responsável, argumento, data e fonte opcional.
 - O valor da equipe para atletas reais começa vazio, sem preencher automaticamente um preço fictício. A pesquisa pode abrir a avaliação já com a fonte da negociação.
 - Oito notícias oficiais dos quatro clubes com data, filtros, leitura de contexto, favoritos locais e ligação direta para avaliar um jogador usando a notícia como fonte.
@@ -50,6 +51,8 @@ O banco das contas é criado em `.data/mercado.sqlite`. Essa pasta não vai para
 O time do coração personaliza o feed. O **elenco em análise** pode ser alterado independentemente, com confirmação antes de iniciar outro time. As avaliações e favoritos são mantidos ao trocar o clube analisado; a escalação, o saldo e o histórico de trocas são reiniciados.
 
 ## Regras de recomendação
+
+O **Estudo piloto** agora oferece três grupos fixos de cinco jogadores escolhidos pela equipe: ataque de Alerrandro, reserva de Thiago Maia e sucessão de Mercado. O orçamento inicial permanece em R$15 milhões; os casos de mais orçamento permitem testar os nomes mais caros sem declará-los viáveis no cenário inicial. Veja [os grupos, fontes e premissas](docs/GRUPOS-INTER.md). Os rascunhos anteriores por posição continuam acessíveis.
 
 | Conceito                             | Comportamento                                                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -115,11 +118,17 @@ Exemplo de conciliação: a [apresentação de Freitas no ge](https://ge.globo.c
 
 ## Prova de conceito de recomendação
 
-A entrada **Estudo piloto** concentra a apresentação em **cinco a oito centroavantes para o Internacional**, com a formação e vaga fixas. O método `centroavantes-decisao-v1`, em `src/poc.ts`, testa a coerência da recomendação com notas da equipe, hipóteses explícitas de desembolso e restrições. A precisão de um estimador de preço não é pré-requisito para este recorte. A configuração começa sem notas ou custos externos inventados.
+A entrada **Estudo piloto** concentra a apresentação em **cinco a dez candidatos para uma vaga do Internacional**, no 4–3–3, ou nos três grupos fixos de cinco definidos pela equipe. Cada vaga tem seu próprio rascunho, orçamento e notas. Novas rodadas usam `recomendacao-esportiva-v5`, em `src/poc.ts`: orçamento e disponibilidade são filtros; entre os viáveis, vence a maior média ponderada de encaixe, avaliação esportiva e projeto. Economia não gera pontos e custo zero não dá bônus. Os rascunhos mantêm suas notas, custos e proporções dos pesos esportivos; o antigo peso de custo é removido. Relatórios de métodos anteriores conservam as notas e resultados originais e têm download separado ao mudar de versão. Veja [a revisão com o caso Arce/Alerrandro](docs/REVISAO-METODO-V5.md). A configuração começa sem notas ou custos externos inventados.
 
-O fluxo registra escolhas e justificativas de outro integrante para cinco cenários antes de revelar os rankings. Mostra concordância descritiva, empates, motivos de bloqueio, componentes de nota, verificações de lógica e sensibilidade a pesos. O relatório JSON congela os dados e os resultados originais. O rascunho é salvo localmente por conta; a rodada deve ser exportada antes de editar ou recarregar. O estudo não modifica o cenário principal. **A validação com especialistas ainda depende de uma rodada real da equipe; fixtures e testes automatizados verificam o software.**
+O fluxo registra escolhas e justificativas de outro integrante para cinco cenários por posição ou seis nos três grupos da equipe, antes de revelar os rankings. Mostra concordância descritiva, empates, motivos de bloqueio, componentes de nota, verificações de lógica e sensibilidade aos três pesos esportivos. O relatório JSON congela os dados e os resultados originais. O rascunho e a última rodada são salvos localmente por conta; exporte relatórios para guardar mais de uma rodada. O estudo não modifica o cenário principal. **A validação com especialistas ainda depende de uma rodada real da equipe; fixtures e testes automatizados verificam o software.**
+
+A versão 2 acrescenta disponibilidade para negociação: revisão com fonte, data e motivo; pendência, suspensão e indisponibilidade impedem a candidatura. Uma hipótese de negociabilidade precisa ser explícita e não confirma disponibilidade real. Carlos Vinícius começa suspenso por negociação noticiada, sem presumir transferência oficial. Notas e custos antigos são preservados; a última rodada pode ser baixada após editar ou recarregar.
+
+A seção de Série B permite comparar um grupo de cinco com Mikael e Perotti no ataque, Crystopher no meio ou João Basso na zaga, com orçamento inicial de R$15 milhões. As fichas têm dados publicados, fontes e datas; não geram notas, custos desconhecidos ou disponibilidade confirmada. As demais posições usam o catálogo enquanto não há fichas específicas de prospecção. As orientações por função indicam o que investigar, sem alegar coleta automática dessas estatísticas. Rascunhos antigos recebem campos vazios dos novos candidatos, preservando suas avaliações e o recorte de centroavantes. Consulte [a pesquisa de prospecção](docs/PROSPECCAO-SERIE-B.md).
 
 O protocolo, as fórmulas, as limitações e o roteiro da apresentação estão em [docs/PROVA-DE-CONCEITO.md](docs/PROVA-DE-CONCEITO.md).
+
+**Estatísticas em lote:** dentro do Estudo piloto, abra **Importar ou atualizar estatísticas** para receber CSV/TSV ou células de planilha, com os IDs dos quinze jogadores dos três grupos. A prévia valida números, datas, fontes e identidade; os totais geram taxas por 90 e percentuais de duelos, sem transformar campo vazio em zero. A base local por conta pode ser reaproveitada entre grupos e os relatórios congelam as evidências. Notas, custos e disponibilidade permanecem sob avaliação da equipe; não há coleta recorrente ou conversão automática em notas. Há um exemplo real parcial de Arce com fonte e um modelo vazio dos quinze. Consulte [o formato, a demonstração e os limites](docs/IMPORTACAO-ESTATISTICAS.md).
 
 ## Referência externa e recomendação contextual
 
@@ -224,7 +233,8 @@ src/FreePrices.tsx    # Consulta automática gratuita e comparáveis
 src/free-prices.css   # Interface do piloto histórico gratuito
 src/poc.ts            # Método do estudo, cenários, sensibilidade e relatório
 src/PocWorkspace.tsx  # Avaliação prévia da equipe e comparação de recomendações
-src/poc.css           # Interface do estudo com cinco a oito centroavantes
+src/poc.css           # Interface do estudo com cinco a dez candidatos por vaga
+src/poc-roles.ts      # Vagas e orientações de avaliação por função
 server/free-feed.mjs  # Cache e sincronização automática ao consultar o piloto
 scripts/free-source.mjs # Download, seleção e validação do histórico gratuito
 src/data.ts           # Catálogo, base fictícia preservada e clubes

@@ -1,14 +1,932 @@
 import { test, expect } from "@playwright/test";
 import type { Page, TestInfo } from "@playwright/test";
 import { initialState } from "../../src/domain";
+import { initialPoc, initialPocStudy, pocCases } from "../../src/poc";
+import { todayInBrazil } from "../../src/valuation";
 import type { AppState } from "../../src/domain";
 import { readFile } from "node:fs/promises";
 import { players } from "../../src/data";
 import freeData from "../../src/content/free-transfers.json" with { type: "json" };
 
+test("importação esportiva usa exemplo real parcial, preserva avaliações e pede autorização para substituir", async ({
+  page,
+}, info) => {
+  test.setTimeout(60_000);
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Estudo piloto", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Centroavante · Alerrandro", exact: true })
+    .click();
+  await page
+    .getByLabel("Avaliação esportiva de Alex Arce no estudo", { exact: true })
+    .fill("8");
+  await page
+    .getByLabel("Taxa de Alex Arce no estudo", { exact: true })
+    .fill("30");
+  await page.locator(".poc-data-import summary").click();
+  const templateDownload = page.waitForEvent("download");
+  await page
+    .getByRole("button", {
+      name: "Baixar modelo dos 15 jogadores",
+      exact: true,
+    })
+    .click();
+  const template = await readFile(
+    (await (await templateDownload).path())!,
+    "utf8",
+  );
+  expect(template.trim().split(/\r?\n/)).toHaveLength(16);
+  expect(template).toContain("inter-thiago-maia");
+  await page
+    .getByRole("button", {
+      name: "Carregar exemplo real parcial · Arce",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Conferir estatísticas antes de importar",
+      exact: true,
+    })
+    .click();
+  await expect(page.locator(".poc-data-import")).toContainText(
+    "1 linhas válidas",
+  );
+  await page
+    .getByRole("button", {
+      name: "Aplicar estatísticas selecionadas",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.locator(".poc-data-import").getByRole("status"),
+  ).toContainText("1 jogador(es)");
+  await expect(page.locator(".poc-observation")).toContainText("2.525 minutos");
+  await expect(
+    page.locator(".poc-observation tbody tr").filter({ hasText: "Gols" }),
+  ).toContainText("0,71");
+  await expect(
+    page.getByLabel("Avaliação esportiva de Alex Arce no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("8");
+  await expect(
+    page.getByLabel("Taxa de Alex Arce no estudo", { exact: true }),
+  ).toHaveValue("30");
+  await expect(
+    page.getByLabel("Disponibilidade de Alex Arce no estudo", { exact: true }),
+  ).toHaveValue("unknown");
+  await page
+    .getByRole("button", {
+      name: "Carregar exemplo real parcial · Arce",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Conferir estatísticas antes de importar",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Aplicar estatísticas selecionadas",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.locator(".poc-data-import").getByRole("alert"),
+  ).toContainText("Autorize substituir");
+  await page
+    .getByLabel("Permitir substituir estatísticas existentes", { exact: true })
+    .check();
+  await page
+    .getByRole("button", {
+      name: "Aplicar estatísticas selecionadas",
+      exact: true,
+    })
+    .click();
+  await page.reload();
+  await expect(page.locator(".poc-observation")).toContainText("2.525 minutos");
+  await expect(
+    page.getByLabel("Avaliação esportiva de Alex Arce no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("8");
+  if (info.project.name === "mobile")
+    await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page
+    .locator(".poc-data-import")
+    .screenshot({ path: `.tmp/estatisticas-${info.project.name}.png` });
+});
+
+test("estatísticas em lote reaproveitam a base entre grupos, encerram a rodada e entram no relatório congelado", async ({
+  page,
+}, info) => {
+  test.setTimeout(60_000);
+  const draft = initialPocStudy("attack");
+  draft.analyst = "Analista sintético";
+  for (const id of draft.selected)
+    Object.assign(draft.inputs[id], {
+      tactical: 7,
+      quality: 7,
+      project: 7,
+      fee: 3,
+      extras: 1,
+      note: "Fixture sintética exclusiva do teste.",
+      availability: {
+        status: "hypothesis",
+        checkedOn: todayInBrazil(),
+        source: "",
+        note: "Hipótese sintética.",
+      },
+    });
+  await page.addInitScript((draft) => {
+    const base = "mercado-em-campo:poc:v1:guest:inter";
+    if (!localStorage.getItem(base + ":study:attack"))
+      localStorage.setItem(base + ":study:attack", JSON.stringify(draft));
+    if (!localStorage.getItem(base + ":active-study"))
+      localStorage.setItem(base + ":active-study", "attack");
+  }, draft);
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Estudo piloto", exact: true })
+    .click();
+  async function record() {
+    await page
+      .getByLabel("Avaliador independente do estudo", { exact: true })
+      .fill("Outro avaliador sintético");
+    for (const c of pocCases(draft)) {
+      await page
+        .getByLabel(`Escolha da equipe em ${c.label}`, { exact: true })
+        .selectOption("inter-alerrandro");
+      await page
+        .getByLabel(`Justificativa da equipe em ${c.label}`, { exact: true })
+        .fill("Escolha sintética de teste.");
+    }
+    await page
+      .getByLabel(
+        "Registrei estas escolhas antes de consultar o ranking desta rodada.",
+      )
+      .check();
+    await page
+      .getByRole("button", {
+        name: "Registrar rodada e revelar resultados",
+        exact: true,
+      })
+      .click();
+    await expect(page.locator(".poc-results")).toBeVisible();
+  }
+  await record();
+  await page.locator(".poc-data-import summary").click();
+  const tsv =
+    "jogador_id\ttemporada\tcompeticao\tminutos\tjogos\tgols\tassistencias\tfonte\tconsultado_em\n" +
+    `rivadavia-alex-arce\t2026\tFixture sintética\t900\t10\t5\t0\thttps://example.org/test-only\t${todayInBrazil()}\n` +
+    `crb-crystopher\t2026\tFixture sintética\t900\t10\t0\t3\thttps://example.org/test-only\t${todayInBrazil()}\n`;
+  await page
+    .getByLabel("Arquivo de estatísticas do estudo", { exact: true })
+    .setInputFiles({
+      name: "fixture.tsv",
+      mimeType: "text/tab-separated-values",
+      buffer: Buffer.from(tsv),
+    });
+  await page
+    .getByRole("button", {
+      name: "Conferir estatísticas antes de importar",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Aplicar estatísticas selecionadas",
+      exact: true,
+    })
+    .click();
+  await expect(page.locator(".poc-results")).toHaveCount(0);
+  await expect(
+    page.getByLabel("Escolha da equipe em Cenário inicial", { exact: true }),
+  ).toHaveValue("");
+  await expect(
+    page.getByRole("button", {
+      name: "Baixar última rodada salva",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Meio · reserva de Thiago Maia", exact: true })
+    .click();
+  await expect(page.locator(".poc-observation")).toContainText("900 minutos");
+  await expect(
+    page
+      .locator(".poc-observation tbody tr")
+      .filter({ hasText: "Assistências" }),
+  ).toContainText("0,3");
+  await expect(
+    page.getByLabel("Avaliação esportiva de Crystopher no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("");
+  await page
+    .getByRole("button", { name: "Centroavante · Alerrandro", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Avaliação esportiva de Alex Arce no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("7");
+  await expect(
+    page.getByLabel("Taxa de Alex Arce no estudo", { exact: true }),
+  ).toHaveValue("3");
+  await record();
+  const downloading = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Exportar relatório da rodada", exact: true })
+    .click();
+  const report = JSON.parse(
+    await readFile((await (await downloading).path())!, "utf8"),
+  );
+  expect(report.method).toBe("recomendacao-esportiva-v5");
+  expect(report.round.statisticalEvidence).toHaveLength(1);
+  expect(report.round.statisticalEvidence[0].id).toBe("rivadavia-alex-arce");
+  expect(report.round.statisticalEvidence[0].derived.per90.goals).toBe(0.5);
+  expect(report.round.config.inputs["rivadavia-alex-arce"].quality).toBe(7);
+});
+
+test("regra revisada recomenda Arce quando viável, remove o bônus de custo e preserva o relatório v4", async ({
+  page,
+}, info) => {
+  test.setTimeout(60_000);
+  const draft = initialPocStudy("attack");
+  draft.budget = 20;
+  draft.analyst = "Analista de regressão sintética";
+  draft.weights = { tactical: 20, quality: 40, affordability: 30, project: 10 };
+  const values: Record<
+    string,
+    [number, number, number, number | null, number | null]
+  > = {
+    "inter-alerrandro": [8, 6, 6.8, null, null],
+    "inter-sanabria": [5.5, 5, 6, null, null],
+    "rivadavia-alex-arce": [8.5, 8.5, 7, 30, 3.5],
+    "corinthians-pedro-raul": [7.5, 6, 6, 0, 3],
+    "crb-mikael": [6.5, 6, 6, 11.6, 2],
+  };
+  for (const [id, [tactical, quality, project, fee, extras]] of Object.entries(
+    values,
+  ))
+    Object.assign(draft.inputs[id], {
+      tactical,
+      quality,
+      project,
+      fee,
+      extras,
+      note: "Fixture de regressão: números da comparação, sem avaliação independente real.",
+      availability: {
+        status: "hypothesis",
+        checkedOn: todayInBrazil(),
+        source: "",
+        note: "Hipótese sintética exclusiva do teste.",
+      },
+    });
+  const legacy = {
+    method: "inter-tres-grupos-v4",
+    round: {
+      id: "fixture-v4",
+      method: "inter-tres-grupos-v4",
+      cases: [
+        {
+          id: "budget-foreign",
+          topIds: ["inter-alerrandro"],
+          rows: [
+            { id: "inter-alerrandro", score: 7.68 },
+            { id: "rivadavia-alex-arce", score: 6.2875 },
+          ],
+        },
+      ],
+    },
+  };
+  await page.addInitScript(
+    ({ draft, legacy }) => {
+      const base = "mercado-em-campo:poc:v1:guest:inter";
+      localStorage.setItem(base + ":study:attack", JSON.stringify(draft));
+      localStorage.setItem(
+        base + ":study:attack:last-report",
+        JSON.stringify(legacy),
+      );
+      localStorage.setItem(base + ":active-study", "attack");
+    },
+    { draft, legacy },
+  );
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Estudo piloto", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Peso de Custo no orçamento no estudo", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByLabel("Peso de Avaliação esportiva no estudo", { exact: true }),
+  ).toHaveValue("40");
+  await expect(page.locator(".poc-weight-grid")).toContainText("57,1");
+  await page
+    .getByLabel("Avaliador independente do estudo", { exact: true })
+    .fill("Avaliador B sintético");
+  for (const c of pocCases(draft)) {
+    await page
+      .getByLabel(`Escolha da equipe em ${c.label}`, { exact: true })
+      .selectOption(
+        c.id === "budget-foreign" ? "rivadavia-alex-arce" : "inter-alerrandro",
+      );
+    await page
+      .getByLabel(`Justificativa da equipe em ${c.label}`, { exact: true })
+      .fill("Fixture sintética de regressão do método revisado.");
+  }
+  await page
+    .getByLabel(
+      "Registrei estas escolhas antes de consultar o ranking desta rodada.",
+    )
+    .check();
+  await page
+    .getByRole("button", {
+      name: "Registrar rodada e revelar resultados",
+      exact: true,
+    })
+    .click();
+  await expect(page.locator(".poc-metrics").first()).toContainText("6/6");
+  await page
+    .getByLabel("Cenário detalhado do estudo", { exact: true })
+    .selectOption("budget-foreign");
+  const rows = page.locator(".poc-results tbody tr");
+  await expect(rows.first()).toContainText("Alex Arce");
+  await expect(rows.first()).toContainText("8,29");
+  await expect(rows.filter({ hasText: "Alerrandro" })).toContainText("6,69");
+  await expect(
+    page
+      .locator(".poc-results")
+      .getByRole("columnheader", { name: "NOTA ESPORTIVA", exact: true }),
+  ).toBeVisible();
+  const oldDownload = page.waitForEvent("download");
+  await page
+    .getByRole("button", {
+      name: "Baixar rodada anterior · inter-tres-grupos-v4",
+      exact: true,
+    })
+    .click();
+  expect(
+    JSON.parse(await readFile((await (await oldDownload).path())!, "utf8")),
+  ).toEqual(legacy);
+  const newDownload = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Exportar relatório da rodada", exact: true })
+    .click();
+  const report = JSON.parse(
+    await readFile((await (await newDownload).path())!, "utf8"),
+  );
+  expect(report.method).toBe("recomendacao-esportiva-v5");
+  expect(report.round.config.weights.affordability).toBe(0);
+  expect(report.round.scoring.costRole).toBe("feasibility-only");
+  expect(report.round.scoring.normalizedWeights.quality).toBeCloseTo(4 / 7);
+  if (info.project.name === "mobile")
+    await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("três grupos da equipe trazem cinco nomes exatos, câmbio explícito e Maripán do próprio Inter", async ({
+  page,
+}, info) => {
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Estudo piloto", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Centroavante · Alerrandro", exact: true })
+    .click();
+  const table = page.locator(".poc-data tbody");
+  await expect(table.locator("tr")).toHaveCount(5);
+  for (const name of [
+    "Sanabria",
+    "Alex Arce",
+    "Pedro Raul",
+    "Alerrandro",
+    "Mikael",
+  ])
+    await expect(
+      page.getByLabel(`Incluir ${name} no estudo`, { exact: true }),
+    ).toBeChecked();
+  await expect(
+    page.getByLabel("Incluir Perotti no estudo", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByLabel("Orçamento da prova de conceito", { exact: true }),
+  ).toHaveValue("15");
+  const convert = page.getByRole("button", {
+    name: "Aplicar hipótese de € 5,6 mi de Alex Arce",
+    exact: true,
+  });
+  await expect(convert).toBeDisabled();
+  await page.getByLabel("Câmbio EUR BRL do estudo", { exact: true }).fill("6");
+  await convert.click();
+  await expect(
+    page.getByLabel("Taxa de Alex Arce no estudo", { exact: true }),
+  ).toHaveValue("33.6");
+  await expect(
+    page.getByLabel("Despesas de Alex Arce no estudo", { exact: true }),
+  ).toHaveValue("");
+  await expect(
+    page.getByLabel("Disponibilidade de Alex Arce no estudo", { exact: true }),
+  ).toHaveValue("unknown");
+  await expect(
+    page.getByLabel("Avaliação esportiva de Alex Arce no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("");
+  await page
+    .getByRole("button", { name: "Meio · reserva de Thiago Maia", exact: true })
+    .click();
+  await expect(table.locator("tr")).toHaveCount(5);
+  for (const name of [
+    "Eric Ramires",
+    "Bruno Henrique",
+    "Crystopher",
+    "Thiago Maia",
+    "Agustín Almendra",
+  ])
+    await expect(
+      page.getByLabel(`Incluir ${name} no estudo`, { exact: true }),
+    ).toBeChecked();
+  await expect(page.locator(".poc-scouting")).toContainText("Cerro Porteño");
+  await page
+    .getByRole("button", { name: "Zaga · sucessão de Mercado", exact: true })
+    .click();
+  await expect(table.locator("tr")).toHaveCount(5);
+  for (const name of [
+    "Messias",
+    "João Basso",
+    "Maripán",
+    "Lyanco",
+    "João Marcelo",
+  ])
+    await expect(
+      page.getByLabel(`Incluir ${name} no estudo`, { exact: true }),
+    ).toBeChecked();
+  await expect(
+    page.getByLabel("Incluir Mercado no estudo", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByLabel("Taxa de Maripán no estudo", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    table.locator("tr").filter({ hasText: "Maripán" }),
+  ).toContainText("Elenco próprio · 0");
+  await page
+    .getByRole("button", { name: "Centroavante · Alerrandro", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Taxa de Alex Arce no estudo", { exact: true }),
+  ).toHaveValue("33.6");
+  await page.reload();
+  await expect(
+    page.getByRole("button", {
+      name: "Centroavante · Alerrandro",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByLabel("Câmbio EUR BRL do estudo", { exact: true }),
+  ).toHaveValue("6");
+  if (info.project.name === "mobile")
+    await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page
+    .locator(".poc-study-picker")
+    .screenshot({ path: `.tmp/grupos-${info.project.name}.png` });
+});
+
+test("rodada de reserva não recomenda o titular a si mesmo e exporta os seis cenários com as premissas", async ({
+  page,
+}, info) => {
+  test.setTimeout(60_000);
+  const draft = initialPocStudy("midfield");
+  draft.analyst = "Analista A sintético";
+  for (const id of draft.selected)
+    draft.inputs[id] = {
+      ...draft.inputs[id],
+      tactical: 7,
+      quality: 7,
+      project: 7,
+      fee: 4,
+      extras: 1,
+      note: "Fixture sintética exclusiva dos testes, não representa avaliação ou preço real.",
+      availability: {
+        status: "hypothesis",
+        checkedOn: todayInBrazil(),
+        source: "",
+        note: "Hipótese exclusiva do teste de software.",
+      },
+    };
+  draft.inputs["inter-thiago-maia"].tactical =
+    draft.inputs["inter-thiago-maia"].quality =
+    draft.inputs["inter-thiago-maia"].project =
+      10;
+  await page.addInitScript((draft) => {
+    const base = "mercado-em-campo:poc:v1:guest:inter";
+    localStorage.setItem(base + ":study:midfield", JSON.stringify(draft));
+    localStorage.setItem(base + ":active-study", "midfield");
+  }, draft);
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Estudo piloto", exact: true })
+    .click();
+  await page
+    .getByLabel("Avaliador independente do estudo", { exact: true })
+    .fill("Avaliador B sintético");
+  for (const s of pocCases(draft)) {
+    await expect(
+      page
+        .getByLabel(`Escolha da equipe em ${s.label}`, { exact: true })
+        .locator('option[value="inter-thiago-maia"]'),
+    ).toBeDisabled();
+    await page
+      .getByLabel(`Escolha da equipe em ${s.label}`, { exact: true })
+      .selectOption("inter-bruno-henrique");
+    await page
+      .getByLabel(`Justificativa da equipe em ${s.label}`, { exact: true })
+      .fill("Escolha sintética exclusiva do teste.");
+  }
+  await page
+    .getByLabel(
+      "Registrei estas escolhas antes de consultar o ranking desta rodada.",
+    )
+    .check();
+  await page
+    .getByRole("button", {
+      name: "Registrar rodada e revelar resultados",
+      exact: true,
+    })
+    .click();
+  await expect(page.locator(".poc-metrics").first()).toContainText("6/6");
+  const downloading = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Exportar relatório da rodada", exact: true })
+    .click();
+  const report = JSON.parse(
+    await readFile((await (await downloading).path())!, "utf8"),
+  );
+  expect(report.method).toBe("recomendacao-esportiva-v5");
+  expect(report.round.context.slot).toBe("dm");
+  expect(report.round.study.referenceOnly).toBe(true);
+  expect(report.round.study.targetId).toBe("inter-thiago-maia");
+  expect(report.round.config.budget).toBe(15);
+  expect(
+    report.round.cases.find((s: { id: string }) => s.id === "budget").budget,
+  ).toBe(40);
+  expect(
+    report.round.cases.every(
+      (s: { topIds: string[] }) => !s.topIds.includes("inter-thiago-maia"),
+    ),
+  ).toBe(true);
+});
+
+test("posição filtra candidatos, mostra critérios adequados e preserva rascunhos separados inclusive após recarregar", async ({
+  page,
+}, info) => {
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Estudo piloto", exact: true })
+    .click();
+  await page
+    .getByLabel("Avaliação esportiva de Alerrandro no estudo", { exact: true })
+    .fill("7");
+  const position = page.getByLabel("Posição do estudo piloto", { exact: true });
+  await position.selectOption("cm1");
+  await expect(page.locator(".poc-position-guide")).toContainText(
+    "Chances criadas",
+  );
+  await expect(page.locator(".poc-scouting")).toContainText("Crystopher · CRB");
+  await expect(page.locator(".poc-scouting")).toContainText(
+    "todas as competições",
+  );
+  await expect(
+    page.getByLabel("Incluir Alerrandro no estudo", { exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByLabel("Avaliação esportiva de Crystopher no estudo", { exact: true })
+    .fill("8");
+  await page
+    .getByLabel("Orçamento da prova de conceito", { exact: true })
+    .fill("12");
+  await position.selectOption("dm");
+  await expect(page.locator(".poc-position-guide")).toContainText(
+    "Recuperações e interceptações",
+  );
+  await expect(
+    page.getByLabel("Avaliação esportiva de Crystopher no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("");
+  await position.selectOption("cb1");
+  await expect(page.locator(".poc-position-guide")).toContainText(
+    "Duelos aéreos",
+  );
+  await expect(page.locator(".poc-scouting")).toContainText(
+    "João Basso · Cuiabá",
+  );
+  await expect(
+    page.getByLabel("Incluir Crystopher no estudo", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByLabel("Taxa de João Basso no estudo", { exact: true }),
+  ).toHaveValue("");
+  await expect(
+    page.getByLabel("Disponibilidade de João Basso no estudo", { exact: true }),
+  ).toHaveValue("unknown");
+  await page
+    .getByLabel("Avaliação esportiva de João Basso no estudo", { exact: true })
+    .fill("6");
+  await position.selectOption("cm1");
+  await expect(
+    page.getByLabel("Avaliação esportiva de Crystopher no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("8");
+  await expect(
+    page.getByLabel("Orçamento da prova de conceito", { exact: true }),
+  ).toHaveValue("12");
+  await page.reload();
+  await expect(position).toHaveValue("cm1");
+  await expect(
+    page.getByLabel("Avaliação esportiva de Crystopher no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("8");
+  await position.selectOption("st");
+  await expect(
+    page.getByLabel("Avaliação esportiva de Alerrandro no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("7");
+  await expect(
+    page.getByLabel("Orçamento da prova de conceito", { exact: true }),
+  ).toHaveValue("15");
+  await position.selectOption("cb1");
+  await expect(
+    page.getByLabel("Avaliação esportiva de João Basso no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("6");
+  if (info.project.name === "mobile")
+    await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("Série B entra na PoC com fontes e referência histórica sem inventar notas, despesas ou disponibilidade", async ({
+  page,
+}, info) => {
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Estudo piloto", exact: true })
+    .click();
+  await expect(page.locator(".poc-scouting")).toContainText("Mikael · CRB");
+  await expect(page.locator(".poc-scouting")).toContainText("Perotti · Sport");
+  await expect(page.locator(".poc-scouting")).toContainText("28/07/2026");
+  await page
+    .getByLabel("Orçamento da prova de conceito", { exact: true })
+    .fill("160");
+  await page
+    .getByRole("button", {
+      name: "Usar grupo de cinco com Série B",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByLabel("Orçamento da prova de conceito", { exact: true }),
+  ).toHaveValue("15");
+  await expect(
+    page.getByLabel("Incluir Mikael no estudo", { exact: true }),
+  ).toBeChecked();
+  await expect(
+    page.getByLabel("Incluir Perotti no estudo", { exact: true }),
+  ).toBeChecked();
+  await expect(
+    page.getByLabel("Taxa de Mikael no estudo", { exact: true }),
+  ).toHaveValue("");
+  await page
+    .getByRole("button", {
+      name: "Usar R$ 11,6 mi como hipótese de taxa",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByLabel("Taxa de Mikael no estudo", { exact: true }),
+  ).toHaveValue("11.6");
+  await expect(
+    page.getByLabel("Despesas de Mikael no estudo", { exact: true }),
+  ).toHaveValue("");
+  await expect(
+    page.getByLabel("Avaliação esportiva de Mikael no estudo", { exact: true }),
+  ).toHaveValue("");
+  await expect(
+    page.getByLabel("Disponibilidade de Mikael no estudo", { exact: true }),
+  ).toHaveValue("unknown");
+  await expect(
+    page.getByLabel("Taxa de Perotti no estudo", { exact: true }),
+  ).toHaveValue("");
+  await page
+    .getByLabel("Avaliação esportiva de Alerrandro no estudo", { exact: true })
+    .fill("7");
+  await page
+    .getByRole("button", {
+      name: "Usar grupo de cinco com Série B",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByLabel("Avaliação esportiva de Alerrandro no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("7");
+  await expect(
+    page.getByLabel("Taxa de Mikael no estudo", { exact: true }),
+  ).toHaveValue("11.6");
+  if (info.project.name === "mobile")
+    await page.setViewportSize({ width: 320, height: 740 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("disponibilidade migra o estudo antigo, bloqueia negociação em todos os cenários e preserva o relatório", async ({
+  page,
+}, info) => {
+  const draft = initialPoc();
+  draft.selected = [
+    "inter-alerrandro",
+    "inter-sanabria",
+    "gremio-carlos-vinicius",
+    "palmeiras-vitor-roque",
+    "palmeiras-lopez",
+  ];
+  draft.analyst = "Pessoa A – fixture de migração";
+  const values = {
+    "inter-alerrandro": [6, 6, 6, null, null],
+    "inter-sanabria": [7, 7, 7, null, null],
+    "gremio-carlos-vinicius": [10, 10, 10, 0, 0],
+    "palmeiras-vitor-roque": [10, 10, 10, 25, 0],
+    "palmeiras-lopez": [10, 10, 10, 10, 0],
+  } as const;
+  for (const [id, [tactical, quality, project, fee, extras]] of Object.entries(
+    values,
+  )) {
+    draft.inputs[id] = {
+      tactical,
+      quality,
+      project,
+      fee,
+      extras,
+      note: "Fixture sintética anterior à disponibilidade.",
+      source: "",
+    };
+  }
+  await page.addInitScript((c) => {
+    if (!localStorage.getItem("mercado-em-campo:poc:v1:guest:inter"))
+      localStorage.setItem(
+        "mercado-em-campo:poc:v1:guest:inter",
+        JSON.stringify(c),
+      );
+  }, draft);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await guest(page);
+  await nav(page, info)
+    .getByRole("button", { name: "Estudo piloto", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Avaliação esportiva de Carlos Vinícius no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("10");
+  await expect(
+    page.getByLabel("Taxa de Carlos Vinícius no estudo", { exact: true }),
+  ).toHaveValue("0");
+  await expect(
+    page.getByLabel("Disponibilidade de Carlos Vinícius no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("negotiating");
+  await page
+    .getByLabel("Data da disponibilidade de Carlos Vinícius", { exact: true })
+    .fill(todayInBrazil());
+  for (const name of ["Vitor Roque", "López"]) {
+    await page
+      .getByLabel(`Disponibilidade de ${name} no estudo`, { exact: true })
+      .selectOption("hypothesis");
+    await page
+      .getByLabel(`Motivo da disponibilidade de ${name}`, { exact: true })
+      .fill("Hipótese sintética de negociabilidade do teste.");
+  }
+  const source = page.getByLabel("Fonte da disponibilidade de Vitor Roque", {
+    exact: true,
+  });
+  await source.fill("h");
+  await expect(
+    page.getByRole("button", { name: "Registrar rodada e revelar resultados" }),
+  ).toBeDisabled();
+  await source.pressSequentially("ttps://example.org/test-only");
+  await expect(
+    page.getByRole("button", { name: "Registrar rodada e revelar resultados" }),
+  ).toBeEnabled();
+  await page
+    .getByLabel("Avaliador independente do estudo", { exact: true })
+    .fill("Pessoa B – fixture de migração");
+  for (const label of [
+    "Cenário inicial",
+    "Sem orçamento para contratar",
+    "Mais orçamento",
+    "Uma vaga extra de estrangeiro",
+    "Prioridade ao encaixe tático",
+  ]) {
+    await page
+      .getByLabel(`Escolha da equipe em ${label}`, { exact: true })
+      .selectOption("inter-alerrandro");
+    await page
+      .getByLabel(`Justificativa da equipe em ${label}`, { exact: true })
+      .fill(
+        "Fixture: prefiro manter e analisar a divergência sem omitir dados de mercado.",
+      );
+  }
+  await page
+    .getByLabel(
+      "Registrei estas escolhas antes de consultar o ranking desta rodada.",
+    )
+    .check();
+  await page
+    .getByRole("button", { name: "Registrar rodada e revelar resultados" })
+    .click();
+  const downloading = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Exportar relatório da rodada" })
+    .click();
+  const file = await downloading;
+  const report = JSON.parse(await readFile((await file.path())!, "utf8"));
+  expect(report.method).toBe("recomendacao-esportiva-v5");
+  for (const scenario of report.round.cases) {
+    expect(scenario.topIds).not.toContain("gremio-carlos-vinicius");
+    expect(
+      scenario.rows.find((r: any) => r.id === "gremio-carlos-vinicius")
+        .reasons[0],
+    ).toContain("negociação");
+  }
+  await expect(
+    page
+      .locator(".poc-results tbody tr")
+      .filter({ hasText: "Carlos Vinícius" }),
+  ).toContainText("Não classificado");
+  await page.reload();
+  await nav(page, info)
+    .getByRole("button", { name: "Estudo piloto", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Baixar última rodada salva",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("Disponibilidade de Carlos Vinícius no estudo", {
+      exact: true,
+    }),
+  ).toHaveValue("negotiating");
+  expect(errors).toEqual([]);
+});
+
 test("estudo piloto registra escolhas prévias, explica restrições e exporta uma rodada reproduzível", async ({
   page,
 }, info) => {
+  test.setTimeout(60_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await guest(page);
@@ -37,6 +955,22 @@ test("estudo piloto registra escolhas prévias, explica restrições e exporta u
     ["Vitor Roque", 10, 10, 10, 25, 0],
     ["López", 10, 10, 10, 10, 0],
   ] as const;
+  for (const name of ["Braithwaite", "Mikael", "Perotti"])
+    await page
+      .getByLabel(`Incluir ${name} no estudo`, { exact: true })
+      .uncheck();
+  for (const name of ["Carlos Vinícius", "Vitor Roque", "López"])
+    await page.getByLabel(`Incluir ${name} no estudo`, { exact: true }).check();
+  for (const name of ["Carlos Vinícius", "Vitor Roque", "López"]) {
+    await page
+      .getByLabel(`Disponibilidade de ${name} no estudo`, { exact: true })
+      .selectOption("hypothesis");
+    await page
+      .getByLabel(`Motivo da disponibilidade de ${name}`, { exact: true })
+      .fill(
+        "Hipótese sintética exclusiva dos testes de software, não é situação real de mercado.",
+      );
+  }
   for (const [name, tactical, quality, project, fee, extras] of fixtures) {
     for (const [label, value] of [
       ["Encaixe na função", tactical],
@@ -112,7 +1046,7 @@ test("estudo piloto registra escolhas prévias, explica restrições e exporta u
     .click();
   const download = await downloading;
   const report = JSON.parse(await readFile((await download.path())!, "utf8"));
-  expect(report.method).toBe("centroavantes-decisao-v1");
+  expect(report.method).toBe("recomendacao-esportiva-v5");
   expect(report.summary.agreement).toBe(5);
   expect(report.round.config.selected).toHaveLength(5);
   expect(report.round.cases[0].topIds).toEqual(["gremio-carlos-vinicius"]);
@@ -242,6 +1176,42 @@ test("fonte gratuita consulta automaticamente com progresso e mantém cópia sal
     page.getByRole("status").filter({ hasText: "cópia salva" }),
   ).toBeVisible();
   await expect(page.locator(".free-catalog tbody tr")).toHaveCount(88);
+});
+
+test("link direto e atalho da escalação abrem o estudo piloto após entrar", async ({
+  page,
+}, info) => {
+  await page.goto("/#estudo-piloto");
+  await page
+    .getByRole("button", { name: "Entrar como convidado", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Uma recomendação que dá para explicar.",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", {
+      name: "Uma recomendação que dá para explicar.",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await nav(page, info)
+    .getByRole("button", { name: "Escalação", exact: true })
+    .click();
+  await expect(page).not.toHaveURL(/#estudo-piloto/);
+  await page
+    .getByRole("button", { name: "Abrir Estudo piloto", exact: true })
+    .click();
+  await expect(page).toHaveURL(/#estudo-piloto$/);
+  await expect(
+    page.getByRole("heading", {
+      name: "Uma recomendação que dá para explicar.",
+      exact: true,
+    }),
+  ).toBeVisible();
 });
 
 async function guest(page: Page, scenario?: AppState) {
