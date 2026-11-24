@@ -43,6 +43,8 @@ import { pocStudies, pocStudy } from "./poc-studies";
 import type { PocStudyId } from "./poc-studies";
 import type { PocConfig, PocCriterion, PocInput, PocRound } from "./poc";
 import { PocDataImport, PocObservationCard } from "./PocDataImport";
+import { PocDecision } from "./PocDecision";
+import { applyPocProposal, pocFilledCount } from "./poc-proposal";
 import {
   parseObservationStore,
   applyObservations,
@@ -205,6 +207,9 @@ function PocStudy({
   const [caseId, setCase] = useState("base");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(true);
+  const [decisionOpen, setDecisionOpen] = useState(false);
+  const [decisionFocus, setDecisionFocus] = useState(0);
+  const [announce, setAnnounce] = useState("");
   useEffect(() => {
     if (round) {
       try {
@@ -272,6 +277,19 @@ function PocStudy({
     }
     update(withSavedObservations(next));
   }
+  function loadExample() {
+    if (
+      pocFilledCount(config) > 0 &&
+      !window.confirm(
+        "Substituir as notas e custos atuais deste grupo pela análise de exemplo?",
+      )
+    )
+      return;
+    update(applyPocProposal(config));
+    setDecisionOpen(true);
+    setDecisionFocus((n) => n + 1);
+    setAnnounce("Análise de exemplo carregada. Recomendação atualizada.");
+  }
   function changeStudy(studyId: PocStudyId) {
     let next = initialPocStudy(studyId);
     try {
@@ -284,6 +302,8 @@ function PocStudy({
       /* Keep a new study if its saved draft is invalid. */
     }
     update(withSavedObservations(next));
+    setDecisionOpen(false);
+    setAnnounce("");
   }
   function importStats(
     rows: ObservationPreview[],
@@ -408,6 +428,17 @@ function PocStudy({
           </p>
         )}
       </section>
+      <p className="visually-hidden" role="status" aria-live="polite">
+        {announce}
+      </p>
+      <PocDecision
+        config={config}
+        problems={problems}
+        open={decisionOpen}
+        focusToken={decisionFocus}
+        onToggle={() => setDecisionOpen((o) => !o)}
+        onLoadExample={loadExample}
+      />
       <div className="poc-scope panel">
         <strong>Regra revisada: o melhor avaliado entre os viáveis.</strong>
         <p>
@@ -782,7 +813,7 @@ function PocStudy({
           ))}
         </div>
       </section>
-      <section className="panel poc-data">
+      <section className="panel poc-data" id="poc-etapa-2">
         <span className="eyebrow">2 · ANALISAR O GRUPO</span>
         <h2>
           {config.selected.length} de {candidates.length} jogadores compatíveis

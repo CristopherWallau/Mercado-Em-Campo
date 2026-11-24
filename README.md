@@ -52,7 +52,7 @@ O time do coração personaliza o feed. O **elenco em análise** pode ser altera
 
 ## Regras de recomendação
 
-O **Estudo piloto** agora oferece três grupos fixos de cinco jogadores escolhidos pela equipe: ataque de Alerrandro, reserva de Thiago Maia e sucessão de Mercado. O orçamento inicial permanece em R$15 milhões; os casos de mais orçamento permitem testar os nomes mais caros sem declará-los viáveis no cenário inicial. Veja [os grupos, fontes e premissas](docs/GRUPOS-INTER.md). Os rascunhos anteriores por posição continuam acessíveis.
+O **Estudo piloto** agora oferece três grupos fixos de cinco jogadores escolhidos pela equipe: ataque de Alerrandro, reserva de Thiago Maia e sucessão de Mercado. O orçamento inicial permanece em R$15 milhões; os casos de mais orçamento permitem testar os nomes mais caros sem declará-los viáveis no cenário inicial. O botão **Preencher com análise de exemplo** carrega uma análise verossímil, com fontes, e o cartão **Resultado** mostra a troca recomendada (Mikael por Alerrandro, Eric Ramires como reserva de Thiago Maia, Maripán por Mercado). Veja [os grupos, fontes e premissas](docs/GRUPOS-INTER.md). Os rascunhos anteriores por posição continuam acessíveis.
 
 | Conceito                             | Comportamento                                                                                                                         |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |

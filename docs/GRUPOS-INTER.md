@@ -53,3 +53,17 @@ Sanabria, Alerrandro e Bruno Henrique são alternativas do elenco no recorte sol
 - [Atlético-MG: renovação de Lyanco, 12/08/2025](https://atletico.com.br/lyanco-renova-contrato-com-o-atletico/).
 - [ge: contrato definitivo de João Marcelo, 24/06/2024](https://ge.globo.com/futebol/times/cruzeiro/noticia/2024/06/24/cruzeiro-registra-contrato-definitivo-de-joao-marcelo.ghtml) e [lesão/previsão de retorno, 04/11/2026](https://ge.globo.com/futebol/times/cruzeiro/noticia/2026/11/04/escalacao-do-cruzeiro-artur-jorge-tera-quatro-mudancas-para-duelo-direto-com-bahia-veja-provavel-time.ghtml).
 - [Pesquisa anterior de Mikael, Crystopher e João Basso](PROSPECCAO-SERIE-B.md).
+
+## Análise de exemplo e cartão de resultado
+
+Para a demonstração de usabilidade, cada grupo tem o botão **Preencher com análise de exemplo** (em `src/poc-proposal.ts`). Ele preenche notas, custos-hipótese, disponibilidade e justificativas dos cinco nomes, sempre ligadas às fontes desta página, e identifica o responsável como "Análise de exemplo · revisar com a equipe". Tudo continua editável; se o grupo já tiver dados, o app pede confirmação antes de substituir.
+
+O cartão **Resultado** no topo do estudo responde primeiro à pergunta principal e só depois mostra o detalhamento (divulgação progressiva):
+
+| Grupo | Cenário inicial (R$ 15 mi, 3 estrangeiros) | Por quê | Quando muda |
+| --- | --- | --- | --- |
+| Centroavante | Trocar Alerrandro por **Mikael** (7,6 × 6,8) | Multa de R$ 11,6 mi + despesas cabe no orçamento | Sem orçamento: mantém Alerrandro. R$ 40 mi + 4 estrangeiros: Alex Arce |
+| Meio | Reserva de Thiago Maia: **Eric Ramires** (7,1) | Fim de contrato, só luvas/comissões (hipótese de R$ 4 mi) | Sem orçamento: Bruno Henrique. R$ 40 mi + 4 estrangeiros: Almendra |
+| Zaga | Substituir Mercado por **Maripán** (7,7) | Já é do elenco e ocupa a vaga de estrangeiro que Mercado libera | Estável nos seis cenários; João Marcelo fica fora por lesão |
+
+As notas do exemplo são julgamentos editoriais para demonstração, não estatística automática nem opinião validada pela equipe. Os custos são hipóteses de desembolso; câmbio EUR/BRL de 6,2 para Arce. O cartão recebe o foco ao carregar o exemplo, anuncia a atualização para leitores de tela, usa texto (não só cor) para bloqueios e funciona em 375 px sem rolagem horizontal. Quem for fazer a avaliação prévia da etapa 3 deve registrar as escolhas antes de abrir os detalhes.
