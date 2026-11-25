@@ -96,12 +96,12 @@ const proposals: Record<PocStudyId, Record<string, Entry>> = {
   },
   midfield: {
     "inter-thiago-maia": {
-      tactical: 8,
-      quality: 7.5,
-      project: 7,
+      tactical: 7.5,
+      quality: 7,
+      project: 4,
       fee: null,
       extras: null,
-      note: "Titular de referência: volante de cobertura e passe curto. As notas descrevem o padrão que a reserva precisa se aproximar; ele não concorre à vaga.",
+      note: "Contrato anunciado até dezembro de 2026, sem renovação confirmada. Titular de referência: volante de cobertura e passe curto. As notas descrevem o padrão que a reserva precisa se aproximar; ele não concorre à vaga.",
       source:
         "https://internacional.com.br/noticias/masculino/thiago-maia-assina-contrato-definitivo-ate-dezembro-de-2026",
     },

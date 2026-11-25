@@ -5,7 +5,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   Columns3,
   LayoutGrid,
   List,
@@ -22,19 +21,17 @@ import {
   acquisitionCost,
   eligibility,
   findPlayer,
-  ownValue,
   playerScore,
 } from "./domain";
 import { Avatar, Dialog, money, gradeText } from "./ui";
 import { costOrigin } from "./recommendation";
 
-type Sort = "score" | "fee" | "age" | "value";
+type Sort = "score" | "fee" | "age";
 export function Market({
   state,
   selectedSlot,
   initialPosition = "",
   onProfile,
-  onEvaluate,
   onSwap,
   onFavorite,
   onField,
@@ -43,7 +40,6 @@ export function Market({
   selectedSlot: string;
   initialPosition?: Position | "";
   onProfile: (p: Player) => void;
-  onEvaluate: (p: Player) => void;
   onSwap: (p: Player) => void;
   onFavorite: (id: string) => void;
   onField: () => void;
@@ -100,10 +96,8 @@ export function Market({
         : sort === "age"
           ? (a.age ?? Infinity) - (b.age ?? Infinity) ||
             playerScore(b, state) - playerScore(a, state)
-          : sort === "value"
-            ? ownValue(b, state) - ownValue(a, state)
-            : playerScore(b, state) - playerScore(a, state) ||
-              a.name.localeCompare(b.name, "pt-BR"),
+          : playerScore(b, state) - playerScore(a, state) ||
+            a.name.localeCompare(b.name, "pt-BR"),
     );
   const pageSize = 12;
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -358,7 +352,6 @@ export function Market({
                 <option value="score">Maior nota</option>
                 <option value="fee">Menor custo</option>
                 <option value="age">Mais jovens</option>
-                <option value="value">Maior valor atribuído</option>
               </select>
               <div className="view-toggle">
                 <button
@@ -470,8 +463,7 @@ export function Market({
                     <th>JOGADOR</th>
                     <th>POS.</th>
                     <th>NOTA</th>
-                    <th>CUSTO SIMULADO</th>
-                    <th>NOSSO VALOR</th>
+                    <th>CUSTO</th>
                     <th>SITUAÇÃO</th>
                     <th>
                       <span className="visually-hidden">Ações</span>
@@ -507,17 +499,10 @@ export function Market({
                             {gradeText(p, state)}
                           </span>
                         </td>
-                        <td data-label="CUSTO SIMULADO">
+                        <td data-label="CUSTO">
                           {state.squadIds.includes(p.id)
                             ? "No elenco"
                             : money(p.estimatedFee)}
-                        </td>
-                        <td data-label="NOSSO VALOR">
-                          {state.evaluations[p.id] ? (
-                            money(ownValue(p, state))
-                          ) : (
-                            <span className="muted">Não avaliado</span>
-                          )}
                         </td>
                         <td data-label="SITUAÇÃO">
                           <span
@@ -539,13 +524,6 @@ export function Market({
                         <td>
                           <div className="table-actions">
                             {compareButton(p)}
-                            <button
-                              className="icon-button"
-                              aria-label={`Avaliar ${p.name}`}
-                              onClick={() => onEvaluate(p)}
-                            >
-                              <ClipboardList size={17} />
-                            </button>
                             {!starter && !reasons.length && (
                               <button
                                 className="icon-button green"
@@ -580,7 +558,6 @@ export function Market({
             {filtered.length
               ? `${(safePage - 1) * pageSize + 1}–${Math.min(safePage * pageSize, filtered.length)} de ${filtered.length} atletas`
               : "Nenhum resultado"}
-            <small>Custos são hipóteses de simulação.</small>
           </span>
           <div>
             <button
@@ -650,9 +627,7 @@ export function Market({
           wide
         >
           <p className="comparison-intro">
-            Compare o mesmo cenário. Nos jogadores reais, a nota é a avaliação
-            da equipe. O custo considera o plano cadastrado ou a hipótese
-            identificada, e quem já está no elenco.
+            Compare nota MC, custo e situação de cada jogador no seu time.
           </p>
           <p className="comparison-swipe-hint">
             Deslize a tabela para ver todos os jogadores →
@@ -689,17 +664,10 @@ export function Market({
                     (p: Player) =>
                       p.country === "--" ? "Não confirmado" : p.country,
                   ],
-                  ["Nota da equipe / demo", (p: Player) => gradeText(p, state)],
+                  ["Nota MC", (p: Player) => gradeText(p, state)],
                   [
-                    "Custo inicial da simulação",
+                    "Custo de contratação",
                     (p: Player) => money(acquisitionCost(state, p)),
-                  ],
-                  [
-                    "Nosso valor",
-                    (p: Player) =>
-                      state.evaluations[p.id]
-                        ? money(ownValue(p, state))
-                        : "Não avaliado",
                   ],
                   [
                     "Neste cenário",

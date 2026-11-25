@@ -1,3 +1,4 @@
+import { mcGroups, mcScore } from "./mc-scores.ts";
 import { players, slots, clubs } from "./data.ts";
 import type { Player } from "./data.ts";
 import { compatible, formations, getSlots } from "./formations.ts";
@@ -61,7 +62,7 @@ export const foreignCount = (
     .filter(isForeign).length;
 export const playerScore = (player: Player, state: AppState) => {
   const evaluation = state.evaluations[player.id];
-  if (player.real) return evaluation?.grade ?? 0;
+  if (player.real) return mcScore(player);
   return evaluation
     ? Number((player.score * 0.55 + evaluation.grade * 0.45).toFixed(2))
     : player.score;
@@ -107,7 +108,21 @@ export function initialState(clubId = "demo"): AppState {
     transfers: [],
     recommendation: emptyRecommendation(),
   };
-  return clubId === "demo" ? state : arrangeFormation(state, "4-3-3");
+  if (clubId === "demo") return state;
+  const arranged = arrangeFormation(state, "4-3-3");
+  // Escalação de referência da equipe: Thiago Maia é o titular do volante e
+  // Bruno Henrique fica como opção de banco.
+  if (clubId === "inter" && arranged.squadIds.includes("inter-thiago-maia")) {
+    const lineup: AppState["lineup"] = {
+      ...arranged.lineup,
+      dm: "inter-thiago-maia",
+    };
+    for (const slot of Object.keys(lineup))
+      if (slot !== "dm" && lineup[slot] === "inter-bruno-henrique")
+        lineup[slot] = "inter-calebe";
+    return { ...arranged, lineup };
+  }
+  return arranged;
 }
 export const eligibility = (
   state: AppState,
@@ -148,25 +163,22 @@ export const eligibility = (
 export const recommendations = (state: AppState, slotId: string) => {
   const slot = getSlots(state.formation).find((s) => s.id === slotId);
   if (!slot) return [];
+  const group = mcGroups[state.lineup[slotId] ?? ""];
   return players
     .filter(
       (p) =>
+        (!group || group.includes(p.id)) &&
         !!p.real === (state.clubId !== "demo") &&
         compatible(p, slot) &&
         (p.id === state.lineup[slotId] ||
           !Object.values(state.lineup).includes(p.id)),
     )
     .map((player) => {
-      const analysis = player.real
-        ? contextualRecommendation(state, slotId, player)
-        : null;
       return {
         player,
         reasons: eligibility(state, slotId, player),
-        analysis,
-        score: player.real
-          ? (analysis!.score ?? 0)
-          : playerScore(player, state),
+        analysis: null as ReturnType<typeof contextualRecommendation> | null,
+        score: playerScore(player, state),
         current: player.id === state.lineup[slotId],
       };
     })

@@ -83,7 +83,8 @@ test("base curada valida fontes, moedas, direitos e integridade dos IDs", () => 
         players.some((p) => p.id === d.catalogPlayerId),
         d.catalogPlayerId,
       );
-  assert.equal(pilotTargets(players).length, 10);
+  // Oito do catálogo oficial, mais Mikael, Pedro Raul e Alex Arce da análise MC.
+  assert.equal(pilotTargets(players).length, 13);
 });
 test("janela só muda após o encerramento completo no horário de Brasília", () => {
   assert.equal(todayInBrazil(new Date("2026-09-12T02:59:59Z")), "2026-09-11");

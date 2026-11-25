@@ -24,7 +24,9 @@ export const POC_METHOD = "recomendacao-esportiva-v5";
 export const POC_MAX_PLAYERS = 10;
 export const pocPlayers: PocCandidate[] = [
   ...players.filter((p) => p.real),
-  ...pocProspects.map((p) => p.player),
+  ...pocProspects
+    .map((p) => p.player)
+    .filter((p) => !players.some((x) => x.id === p.id)),
 ];
 export const pocCriteria = {
   tactical: "Encaixe na função",
@@ -138,7 +140,8 @@ export function pocCandidates(
   const slot = getSlots("4-3-3").find((s) => s.id === role.id)!;
   return pocPlayers.filter(
     (p) =>
-      !pocTargets.some((t) => t.player.id === p.id) &&
+      (p.id === base.lineup[role.id] ||
+        !pocTargets.some((t) => t.player.id === p.id)) &&
       compatible(p, slot) &&
       (p.id === base.lineup[role.id] ||
         !Object.values(base.lineup).includes(p.id)),

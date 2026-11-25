@@ -4,6 +4,10 @@ App web responsivo de análise de elenco, recomendações de substituição e av
 
 **A base contém 88 jogadores reais de Internacional, Grêmio, Palmeiras e Flamengo, consultados em 15/11/2026. Notas iniciais, atributos financeiros e orçamento são hipóteses de simulação.** O app não trata esses números como cotações, preços de venda ou orçamento real dos clubes.
 
+## Versão para o usuário
+
+O usuário não avalia jogadores: ele escolhe um titular, abre **Trocar jogador** e vê o pódio ordenado pela **nota de recomendação MC**, definida pela equipe em `src/mc-scores.ts`. Para Alerrandro, Thiago Maia e Mercado, o pódio compara só os cinco nomes que analisamos (Mikael é recomendado no ataque, Maripán na zaga, e Eric Ramires no meio, porque o contrato de Thiago Maia vai só até dezembro de 2026). O menu tem Escalação, Mercado, Notícias e Configurações; Estudo piloto, Preços MC e Avaliações saíram da navegação, e o código continua no projeto.
+
 ## Rodar localmente
 
 Requisitos: Node.js 24 e npm. O servidor usa o SQLite nativo do Node.

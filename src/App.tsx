@@ -1,3 +1,4 @@
+import { mcReasons } from "./mc-scores";
 import {
   lazy,
   Suspense,
@@ -19,7 +20,6 @@ import {
   ClipboardList,
   Download,
   ExternalLink,
-  FileSearch,
   Heart,
   LayoutDashboard,
   Menu,
@@ -51,7 +51,6 @@ import {
   findPlayer,
   foreignCount,
   initialState,
-  ownValue,
   parseState,
   playerScore,
   recommendations,
@@ -79,7 +78,7 @@ import {
   AssessmentForm,
   StrategyForm,
 } from "./Scouting";
-import { assessmentKey, planKey, costOrigin } from "./recommendation";
+import { assessmentKey, planKey } from "./recommendation";
 import type { Preferences } from "./Settings";
 import {
   Avatar,
@@ -174,7 +173,7 @@ export default function App() {
   const [warning, setWarning] = useState("");
   const [saveStatus, setSaveStatus] = useState("Salvo localmente");
   const [position, setPosition] = useState<Position | "">("");
-  const [valuationTarget, setValuationTarget] = useState<string | undefined>();
+  const [valuationTarget] = useState<string | undefined>();
   const [preferences, setPreferences] = useState(loadPreferences);
   const [menuOpen, setMenuOpen] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
@@ -442,9 +441,7 @@ export default function App() {
         ),
     );
   const gradedActive =
-    state.clubId === "demo"
-      ? active
-      : active.filter((p) => !!state.evaluations[p.id]);
+    active;
   const score = gradedActive.length
     ? gradedActive.reduce((n, p) => n + playerScore(p, state), 0) /
       gradedActive.length
@@ -454,11 +451,8 @@ export default function App() {
   );
   const nav: { id: View; label: string; icon: LucideIcon }[] = [
     { id: "overview", label: "Escalação", icon: LayoutDashboard },
-    { id: "poc", label: "Estudo piloto", icon: ShieldCheck },
     { id: "market", label: "Mercado", icon: ArrowLeftRight },
-    { id: "valuation", label: "Preços MC", icon: FileSearch },
     { id: "news", label: "Notícias", icon: Newspaper },
-    { id: "evaluations", label: "Avaliações", icon: ClipboardList },
     { id: "settings", label: "Configurações", icon: Settings2 },
   ];
   const headings: Record<View, [string, string]> = {
@@ -472,11 +466,11 @@ export default function App() {
     ],
     overview: [
       "O próximo capítulo é seu.",
-      "Monte o time, explore o mercado e dê voz à sua análise.",
+      "Monte o time e troque jogadores com a nota de recomendação MC.",
     ],
     profile: [
       "Perfil do jogador",
-      "Conheça o atleta, registre sua análise e escolha a próxima jogada.",
+      "Conheça o atleta, veja a nota MC e escolha a próxima jogada.",
     ],
     exchange: [
       "Trocar jogador",
@@ -593,15 +587,15 @@ export default function App() {
             <h3>
               O melhor reforço começa
               <br />
-              com uma boa análise.
+              com uma boa troca.
             </h3>
             <p>
-              Seu olhar vai além dos números.
+              Escolha um titular e veja
               <br />
-              Registre o que faz a diferença.
+              quem a nota MC recomenda.
             </p>
-            <button onClick={() => navigate("evaluations")}>
-              Abrir meu caderno
+            <button onClick={() => navigate("overview")}>
+              Ir para a escalação
               <ArrowUpRight size={15} />
             </button>
           </div>
@@ -709,23 +703,6 @@ export default function App() {
             )}
           </div>
 
-          {view === "overview" && (
-            <div className="poc-shortcut panel">
-              <div>
-                <strong>Prova de conceito · Internacional</strong>
-                <p>
-                  Compare os grupos de ataque, meio e zaga definidos pela equipe.
-                </p>
-              </div>
-              <button
-                className="button primary"
-                onClick={() => navigate("poc")}
-              >
-                Abrir Estudo piloto
-                <ArrowRight size={16} />
-              </button>
-            </div>
-          )}
           {["overview", "market"].includes(view) && (
             <>
               <div className="team-strip">
@@ -778,18 +755,8 @@ export default function App() {
                   label="Nota média do time"
                   value={gradedActive.length ? scoreText(score) : "—"}
                   detail={
-                    state.clubId === "demo"
-                      ? `${active.length} de 11 atletas escalados`
-                      : `${gradedActive.length} de ${active.length} titulares avaliados`
+                    `${active.length} de 11 atletas escalados`
                   }
-                />
-                <Metric
-                  icon={ArrowUpRight}
-                  label="Valor atribuído ao time"
-                  value={money(
-                    active.reduce((n, p) => n + ownValue(p, state), 0),
-                  )}
-                  detail="Valores próprios + hipóteses da demo"
                 />
               </section>
             </>
@@ -802,26 +769,6 @@ export default function App() {
               starter={!!profileSlot}
               owned={state.squadIds.includes(profilePlayer.id)}
               reasons={eligibility(state, selectedSlot, profilePlayer)}
-              slotId={selectedSlot}
-              onReference={() =>
-                setModal({ type: "external", player: profilePlayer })
-              }
-              onPlan={() => setModal({ type: "plan", player: profilePlayer })}
-              onAssessment={() =>
-                setModal({ type: "contextual", player: profilePlayer })
-              }
-              onStrategy={() => setModal({ type: "strategy" })}
-              onResearch={() => {
-                setValuationTarget(
-                  profilePlayer.position === "CA"
-                    ? profilePlayer.id
-                    : undefined,
-                );
-                navigate("valuation");
-              }}
-              onEvaluate={() =>
-                setModal({ type: "evaluation", player: profilePlayer })
-              }
               onSwap={() => {
                 if (profileSlot) {
                   setSelectedSlot(profileSlot);
@@ -1043,7 +990,6 @@ export default function App() {
                       navigate("market");
                     }}
                     onProfile={(id) => openProfile(findPlayer(id))}
-                    onEvaluations={() => navigate("evaluations")}
                   />
                 )}
                 {view === "exchange" && (
@@ -1079,17 +1025,6 @@ export default function App() {
                             : "Escolha uma opção do banco ou do mercado."}
                         </small>
                       </div>
-                      {selected && (
-                        <button
-                          className="icon-button"
-                          aria-label={`Avaliar ${selected.name}`}
-                          onClick={() =>
-                            setModal({ type: "evaluation", player: selected })
-                          }
-                        >
-                          <ClipboardList size={20} />
-                        </button>
-                      )}
                     </div>
                     {selected && (
                       <div className="selected-actions">
@@ -1121,34 +1056,20 @@ export default function App() {
                     <div className="recommendation-summary">
                       <Sparkles size={18} />
                       <p>
-                        {state.clubId !== "demo" &&
-                        !eligible.some((r) => r.analysis?.score !== null) ? (
+                        {eligible[0]?.current ? (
                           <>
-                            <strong>Análises ainda incompletas.</strong>{" "}
-                            Complete os critérios para gerar um ranking. As
-                            opções abaixo seguem por permanência e menor custo.
-                          </>
-                        ) : eligible[0]?.current ? (
-                          <>
-                            {state.clubId === "demo" ? (
-                              <>
-                                <strong>Manter é a melhor jogada.</strong>{" "}
-                                Nenhuma opção viável supera a nota do titular.
-                              </>
-                            ) : (
-                              <>
-                                <strong>
-                                  O titular lidera as análises completas.
-                                </strong>{" "}
-                                Compare os critérios e complete as avaliações
-                                pendentes antes de decidir.
-                              </>
-                            )}
+                            <strong>Manter é a melhor jogada.</strong> Nenhuma
+                            opção viável supera a nota MC do titular.
+                            {eligible[1] &&
+                              ` Melhor alternativa: ${eligible[1].player.name}.`}
                           </>
                         ) : eligible.length ? (
                           <>
-                            <strong>Uma nova possibilidade para o time.</strong>{" "}
-                            Compare as melhores opções para {selectedPosition}.
+                            <strong>
+                              Recomendação: {eligible[0].player.name}.
+                            </strong>{" "}
+                            É a maior nota MC entre as opções que cabem no
+                            orçamento e no limite de estrangeiros.
                           </>
                         ) : (
                           <>
@@ -1158,21 +1079,6 @@ export default function App() {
                         )}
                       </p>
                     </div>
-                    {state.clubId !== "demo" && (
-                      <div className="contextual-podium-tools">
-                        <button
-                          className="button secondary"
-                          onClick={() => setModal({ type: "strategy" })}
-                        >
-                          <SlidersHorizontal size={15} />
-                          Critérios da recomendação
-                        </button>
-                        <p>
-                          Nota contextual para {selectedPosition}. Restrições de
-                          contratação são verificadas separadamente.
-                        </p>
-                      </div>
-                    )}
                     {(state.clubId === "demo" ||
                       eligible.some((r) => r.analysis?.score !== null)) && (
                       <div
@@ -1249,38 +1155,13 @@ export default function App() {
                                 ? "—"
                                 : scoreText(r.score)}
                               <small>
-                                {r.analysis
-                                  ? r.analysis.score === null
-                                    ? "Dados pendentes"
-                                    : "recomendação MC"
-                                  : "nota demo + equipe"}
+                                nota MC
                               </small>
                             </span>
                           </div>
-                          {r.analysis && (
+                          {mcReasons[r.player.id] && (
                             <div className="candidate-explanation">
-                              <p>
-                                {r.analysis.score === null
-                                  ? `Pendente: ${r.analysis.missing.join(", ")}.`
-                                  : r.analysis.parts
-                                      .filter((c) => c.weight > 0)
-                                      .map(
-                                        (c) =>
-                                          `${c.label}: ${scoreText(c.value!)} (${Math.round(c.share * 100)}%)`,
-                                      )
-                                      .join(" · ")}
-                              </p>
-                              <button
-                                onClick={() =>
-                                  setModal({
-                                    type: "contextual",
-                                    player: r.player,
-                                  })
-                                }
-                              >
-                                Analisar para esta vaga
-                                <ArrowRight size={13} />
-                              </button>
+                              <p>{mcReasons[r.player.id]}</p>
                             </div>
                           )}
                           <div className="candidate-bottom">
@@ -1330,9 +1211,7 @@ export default function App() {
                               <strong>{r.player.name}</strong>
                               <small>
                                 {money(acquisitionCost(state, r.player))} ·{" "}
-                                {r.analysis && r.analysis.score === null
-                                  ? "sem nota contextual"
-                                  : `${scoreText(r.score)} pts`}
+                                nota MC {scoreText(r.score)}
                               </small>
                             </button>
                             <div>
@@ -1359,30 +1238,6 @@ export default function App() {
               </div>
               {view === "overview" && (
                 <>
-                  <section className="opinion-banner">
-                    <div className="opinion-icon">
-                      <ClipboardList size={28} />
-                    </div>
-                    <div>
-                      <span className="eyebrow">SEU OLHAR FAZ A DIFERENÇA</span>
-                      <h2>Quanto ele vale para você?</h2>
-                      <p>
-                        Registre sua nota, seu valor e os argumentos por trás da
-                        análise.
-                      </p>
-                    </div>
-                    <button
-                      className="button dark"
-                      onClick={() =>
-                        selected
-                          ? setModal({ type: "evaluation", player: selected })
-                          : navigate("market")
-                      }
-                    >
-                      <Plus size={17} />
-                      {selected ? "Criar avaliação" : "Escolher jogador"}
-                    </button>
-                  </section>
                   {!!state.transfers.length && (
                     <section className="panel history-panel">
                       <div className="panel-heading">
@@ -1430,7 +1285,6 @@ export default function App() {
               selectedSlot={selectedSlot}
               initialPosition={position}
               onProfile={openProfile}
-              onEvaluate={(player) => setModal({ type: "evaluation", player })}
               onSwap={(player) => setModal({ type: "swap", player })}
               onFavorite={favorite}
               onField={() => navigate("overview")}
@@ -1579,9 +1433,6 @@ export default function App() {
               key={`${user.id}:${preferences.prioritizeTeam}:${user.favoriteClub}`}
               favoriteClub={user.favoriteClub}
               prioritizeTeam={preferences.prioritizeTeam}
-              evaluate={(player, source) =>
-                setModal({ type: "evaluation", player, source })
-              }
             />
           )}
           {view === "settings" && (
@@ -1789,10 +1640,7 @@ export default function App() {
               setToast("Cenário atualizado.");
             }}
           >
-            <p>
-              Defina as hipóteses da sua análise. O saldo não representa o
-              orçamento real do clube.
-            </p>
+            <p>Defina quanto você pode gastar e quantos estrangeiros cabem no time.</p>
             <label>
               Orçamento disponível <span>R$ milhões</span>
               <input
@@ -1861,7 +1709,7 @@ export default function App() {
           </div>
           <div className="swap-totals">
             <div>
-              <span>{costOrigin(state, modal.player)}</span>
+              <span>Custo de contratação</span>
               <strong>{money(acquisitionCost(state, modal.player))}</strong>
             </div>
             <div>
@@ -1884,9 +1732,7 @@ export default function App() {
             {selected ? `${selected.name} voltará ao banco. ` : ""}
             {state.squadIds.includes(modal.player.id)
               ? "Trocas dentro do elenco não consomem orçamento."
-              : costOrigin(state, modal.player) === "Custo planejado"
-                ? "O desembolso usa a taxa e as despesas iniciais cadastradas pela equipe. Despesas desconhecidas ainda não estão incluídas; o salário é verificado separadamente."
-                : "O custo é uma hipótese didática, não uma cotação ou oferta de transferência."}
+              : "O custo sai do seu orçamento ao confirmar."}
           </p>
           <button
             className="button primary full"
@@ -2006,34 +1852,23 @@ export default function App() {
               Considera a posição, o saldo simulado e o total de estrangeiros
               após a saída do titular. Meias e volantes podem atuar nos espaços
               centrais. O titular e os reservas já pertencem ao elenco e têm
-              custo zero. O melhor avaliado entre os viáveis lidera. No empate,
-              o titular tem preferência; entre alternativas, vale o menor custo.
+              custo zero. Lidera a maior nota MC entre os viáveis. No empate, o
+              titular tem preferência; entre alternativas, vale o menor custo.
             </p>
-            <h3>Nota e valor são decisões diferentes</h3>
+            <h3>A nota MC</h3>
             <p>
-              Nos jogadores reais, a recomendação combina encaixe tático,
-              necessidade do elenco, avaliação da equipe, relação valor/custo e
-              adequação ao projeto. Os pesos são escolhas ajustáveis da equipe.
-              Dados pendentes não viram zero. A fórmula 55% demo e 45% avaliação
-              só permanece no cenário fictício.
-            </p>
-            <p>
-              Referências CIES, TransferRoom ou de outra fonte podem ser
-              cadastradas por jogador ou importadas em lote, com data e
-              condições. O app não executa esses modelos e não verifica os
-              valores junto ao fornecedor. A referência não substitui o preço
-              pedido: a simulação só muda de custo quando a equipe cadastra um
-              plano ou escolhe criar uma hipótese de custo na importação. O
-              valor da equipe é uma opinião separada.
+              É a nota de recomendação definida pela equipe Mercado em Campo,
+              de 0 a 10. Para Alerrandro, Thiago Maia e Mercado, ela combina
+              encaixe na função, nível esportivo e adequação ao projeto, e o
+              pódio compara só os candidatos que analisamos para cada vaga.
             </p>
             <h3>Jogadores reais e fontes</h3>
             <p>
               Os recortes de Inter, Grêmio, Palmeiras e Flamengo foram
               consultados em 15/11/2026. Os perfis têm o link oficial. Fora do
               Grêmio, o país da simulação foi inferido do local de nascimento
-              informado pelo clube; dupla nacionalidade e elegibilidade oficial
-              precisam de validação antes de uso fora da disciplina. Posições
-              específicas são uma organização tática do app.
+              informado pelo clube. Posições específicas são uma organização
+              tática do app.
             </p>
             <p>
               <a

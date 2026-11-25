@@ -16,7 +16,7 @@ export const scoreText = (n: number) =>
 export const dateText = (s: string) =>
   new Date(s.length === 10 ? `${s}T12:00:00` : s).toLocaleDateString("pt-BR");
 export const gradeText = (p: Player, state: AppState) =>
-  p.real && !state.evaluations[p.id] ? "—" : scoreText(playerScore(p, state));
+  scoreText(playerScore(p, state));
 export function Avatar({
   player,
   large = false,

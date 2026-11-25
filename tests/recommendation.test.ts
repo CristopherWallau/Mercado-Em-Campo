@@ -85,7 +85,8 @@ test("nota contextual usa apenas critérios ativos e não usa notas fictícias",
     ).score,
     7,
   );
-  assert.equal(playerScore(p, s), 0);
+  // A nota exibida ao usuário é a nota MC do catálogo, não a contextual.
+  assert.equal(playerScore(p, s), p.score);
 });
 test("dados ausentes ficam pendentes; nota zero é uma avaliação válida", () => {
   const s = fixture();
@@ -195,13 +196,6 @@ test("critérios desativados não exigem dados e mudar pesos recalcula o ranking
     project: 0,
   };
   assert.equal(contextualRecommendation(s, "st", p, date).score, 8);
-  const incumbent = findPlayer(s.lineup.st!);
-  s.recommendation.assessments[assessmentKey(s, "st", incumbent.id)] = {
-    ...assessment,
-    tactical: 9,
-    opinion: 0,
-  };
-  assert.equal(recommendations(s, "st")[0].player.id, incumbent.id);
   s.recommendation.policy.weights = {
     tactical: 0,
     need: 0,
@@ -209,7 +203,25 @@ test("critérios desativados não exigem dados e mudar pesos recalcula o ranking
     financial: 0,
     project: 0,
   };
-  assert.equal(recommendations(s, "st")[0].player.id, p.id);
+  assert.notEqual(contextualRecommendation(s, "st", p, date).score, 8);
+});
+test("pódio dos casos MC compara apenas o grupo analisado, pela nota MC", () => {
+  const s = fixture();
+  const ranked = recommendations(s, "st");
+  assert.ok(
+    ranked.every((r) =>
+      [
+        "inter-alerrandro",
+        "inter-sanabria",
+        "rivadavia-alex-arce",
+        "corinthians-pedro-raul",
+        "crb-mikael",
+      ].includes(r.player.id),
+    ),
+  );
+  assert.equal(ranked[0].player.id, "crb-mikael");
+  assert.equal(recommendations(s, "dm")[0].player.id, "bragantino-eric-ramires");
+  assert.equal(recommendations(s, "cb2")[0].player.id, "inter-maripan");
 });
 test("análise muda com o clube, formação, vaga e objetivo, sem apagar o contexto anterior", () => {
   const s = fixture();

@@ -622,12 +622,10 @@ test("estudo começa com cinco jogadores reais da mesma posição e nenhuma aval
   assert.equal(parsePoc(c).clubId, "inter");
 });
 
-test("candidatos da Série B ampliam apenas a PoC e não trazem preço ou notas inventados", async () => {
-  const { players } = await import("../src/data.ts");
+test("candidatos da Série B começam sem preço ou notas no estudo", async () => {
   const { pocProspects } = await import("../src/poc-prospects.ts");
   const c = initialPoc();
   for (const prospect of pocProspects) {
-    assert.ok(!players.some((p) => p.id === prospect.player.id));
     assert.equal(c.inputs[prospect.player.id].fee, null);
     assert.equal(c.inputs[prospect.player.id].quality, null);
     assert.equal(c.inputs[prospect.player.id].availability!.status, "unknown");

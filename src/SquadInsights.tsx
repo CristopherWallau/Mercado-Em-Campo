@@ -16,18 +16,15 @@ export function SquadInsights({
   state,
   onMarket,
   onProfile,
-  onEvaluations,
 }: {
   state: AppState;
   onMarket: () => void;
   onProfile: (id: string) => void;
-  onEvaluations: () => void;
 }) {
   const club = clubs.find((c) => c.id === state.clubId)!;
   const active = currentPlayers(state);
   const reserve = state.squadIds.length - active.length;
   const top = active
-    .filter((p) => !p.real || !!state.evaluations[p.id])
     .sort((a, b) => playerScore(b, state) - playerScore(a, state))
     .slice(0, 3);
   const groups = [
@@ -105,26 +102,12 @@ export function SquadInsights({
               <strong>{p.name}</strong>
               <small>
                 {p.position} ·{" "}
-                {state.evaluations[p.id]
-                  ? "Com sua avaliação"
-                  : p.real
-                    ? "Ainda não avaliado"
-                    : "Nota de demonstração"}
+                Nota MC
               </small>
             </span>
             <b>{gradeText(p, state)}</b>
           </button>
         ))}
-        {!top.length && (
-          <p className="scouting-description">
-            Avalie os jogadores no perfil para gerar os destaques da sua
-            análise.
-          </p>
-        )}
-        <button className="insights-text-link" onClick={onEvaluations}>
-          Abrir caderno de avaliações
-          <ArrowRight size={14} />
-        </button>
       </section>
       <section className="squad-market-callout">
         <span className="insights-callout-icon">

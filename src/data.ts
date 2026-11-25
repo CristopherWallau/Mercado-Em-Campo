@@ -1,4 +1,5 @@
 import officialPlayers from "./content/official-players.json" with { type: "json" };
+import { mcPlayers } from "./mc-scores.ts";
 export type Position =
   "GOL" | "LD" | "ZAG" | "LE" | "VOL" | "MEI" | "PD" | "CA" | "PE";
 export type Player = {
@@ -390,6 +391,7 @@ export const demoPlayers: Player[] = [
 export const players: Player[] = [
   ...demoPlayers,
   ...(officialPlayers as Player[]),
+  ...mcPlayers,
 ];
 export const clubs = [
   {

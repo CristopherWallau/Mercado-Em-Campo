@@ -2,26 +2,21 @@ import { useState } from "react";
 import {
   ArrowUpRight,
   Bookmark,
-  ClipboardList,
   ExternalLink,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
 import articles from "./content/news.json";
 import { dateText, Dialog } from "./ui";
-import { findPlayer } from "./domain";
-import type { Player } from "./data";
 export type Article = (typeof articles)[number];
 export function News({
   accountId,
   favoriteClub,
   prioritizeTeam,
-  evaluate,
 }: {
   accountId: string;
   favoriteClub: string;
   prioritizeTeam: boolean;
-  evaluate: (player: Player, source: string) => void;
 }) {
   const [filter, setFilter] = useState(prioritizeTeam ? "Meu time" : "Todas");
   const [query, setQuery] = useState("");
@@ -186,26 +181,6 @@ export function News({
               Ler matéria completa · {article.publisher}
               <ExternalLink size={15} />
             </a>
-            <div className="article-evaluate">
-              <ClipboardList size={22} />
-              <div>
-                <h4>Transforme contexto em opinião.</h4>
-                <p>
-                  Use esta matéria como fonte da sua avaliação de{" "}
-                  {findPlayer(article.playerId).name}.
-                </p>
-              </div>
-            </div>
-            <button
-              className="button primary full"
-              onClick={() => {
-                evaluate(findPlayer(article.playerId), article.url);
-                setArticle(null);
-              }}
-            >
-              Avaliar {findPlayer(article.playerId).name}
-              <ArrowUpRight size={17} />
-            </button>
           </div>
         </Dialog>
       )}

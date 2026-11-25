@@ -1,17 +1,16 @@
 import {
   ArrowDownLeft,
   ArrowLeftRight,
-  ClipboardList,
+  Sparkles,
   ExternalLink,
   Move,
 } from "lucide-react";
 import type { Player } from "./data";
 import { positionNames } from "./data";
 import type { AppState } from "./domain";
-import { ownValue, playerScore } from "./domain";
+import { acquisitionCost, playerScore } from "./domain";
+import { mcReasons } from "./mc-scores";
 import { Avatar, dateText, money, scoreText } from "./ui";
-import { ValuationCard } from "./Pricing";
-import { RecommendationBreakdown } from "./Scouting";
 
 export function PlayerProfile({
   player,
@@ -20,15 +19,8 @@ export function PlayerProfile({
   owned,
   reasons,
   onSwap,
-  onEvaluate,
   onMove,
   onBench,
-  onResearch,
-  slotId,
-  onReference,
-  onPlan,
-  onAssessment,
-  onStrategy,
 }: {
   player: Player;
   state: AppState;
@@ -36,17 +28,10 @@ export function PlayerProfile({
   owned: boolean;
   reasons: string[];
   onSwap: () => void;
-  onEvaluate: () => void;
   onMove: () => void;
   onBench: () => void;
-  onResearch: () => void;
-  slotId: string;
-  onReference: () => void;
-  onPlan: () => void;
-  onAssessment: () => void;
-  onStrategy: () => void;
 }) {
-  const evaluation = state.evaluations[player.id];
+  const reason = mcReasons[player.id];
   return (
     <section
       className="player-profile-page"
@@ -79,18 +64,14 @@ export function PlayerProfile({
           <span>Idade na base</span>
         </article>
         <article className="panel">
-          <strong>
-            {player.real && !evaluation
-              ? "—"
-              : scoreText(playerScore(player, state))}
-          </strong>
-          <span>{player.real ? "Nota da equipe" : "Nota demo + equipe"}</span>
+          <strong>{scoreText(playerScore(player, state))}</strong>
+          <span>Nota MC</span>
         </article>
         <article className="panel">
           <strong>
-            {evaluation ? money(ownValue(player, state)) : "Não avaliado"}
+            {owned ? "R$ 0" : money(acquisitionCost(state, player))}
           </strong>
-          <span>Nosso valor</span>
+          <span>{owned ? "Já está no elenco" : "Custo de contratação"}</span>
         </article>
       </div>
       <div className="player-profile-details panel">
@@ -137,12 +118,6 @@ export function PlayerProfile({
               </div>
             )}
           </dl>
-          {player.real && player.clubId !== "gremio" && (
-            <p className="profile-country-note">
-              O país da base usa o local de nascimento informado pelo clube.
-              Pode diferir da nacionalidade esportiva.
-            </p>
-          )}
           {player.source && (
             <a
               className="source-link"
@@ -156,46 +131,24 @@ export function PlayerProfile({
           )}
         </div>
         <div className="player-profile-opinion">
-          <span className="eyebrow">O SEU OLHAR SOBRE O JOGADOR</span>
+          <span className="eyebrow">NOTA DE RECOMENDAÇÃO MC</span>
           <h3>
-            {evaluation
-              ? "Sua análise já faz parte do jogo."
-              : "Quanto ele vale para você?"}
+            <Sparkles size={17} aria-hidden="true" />{" "}
+            {scoreText(playerScore(player, state))} de 10
           </h3>
           <p>
-            {evaluation
-              ? evaluation.note
-              : "Registre sua nota, atribua um valor e explique sua visão com notícias ou outras referências."}
+            {reason ??
+              "Nota definida pela equipe Mercado em Campo para comparar opções na mesma posição."}
           </p>
-          {evaluation && (
-            <small>
-              Por {evaluation.author} · {dateText(evaluation.updatedAt)}
-            </small>
-          )}
-          <button className="button secondary" onClick={onEvaluate}>
-            <ClipboardList size={17} />
-            {evaluation ? "Editar minha avaliação" : "Avaliar jogador"}
-          </button>
         </div>
       </div>
-      <RecommendationBreakdown
-        state={state}
-        player={player}
-        slotId={slotId}
-        reasons={reasons}
-        onReference={onReference}
-        onPlan={onPlan}
-        onAssessment={onAssessment}
-        onStrategy={onStrategy}
-      />
-      <ValuationCard player={player} onResearch={onResearch} />
       <div className="player-profile-footer panel">
         <p>
           {starter
             ? "Veja quem pode ocupar esta posição, considerando seu orçamento e o limite de estrangeiros."
             : owned
               ? "Este atleta já pertence ao seu elenco. Escalá-lo não consome orçamento."
-              : "O custo de contratação é uma hipótese da simulação, separado do valor da sua avaliação."}
+              : "Contratar desconta o custo do seu orçamento."}
         </p>
         {!starter && reasons.length > 0 && (
           <p className="profile-restrictions">

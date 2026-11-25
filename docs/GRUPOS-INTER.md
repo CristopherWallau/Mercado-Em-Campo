@@ -63,7 +63,7 @@ O cartão **Resultado** no topo do estudo responde primeiro à pergunta principa
 | Grupo | Cenário inicial (R$ 15 mi, 3 estrangeiros) | Por quê | Quando muda |
 | --- | --- | --- | --- |
 | Centroavante | Trocar Alerrandro por **Mikael** (7,6 × 6,8) | Multa de R$ 11,6 mi + despesas cabe no orçamento | Sem orçamento: mantém Alerrandro. R$ 40 mi + 4 estrangeiros: Alex Arce |
-| Meio | Reserva de Thiago Maia: **Eric Ramires** (7,1) | Fim de contrato, só luvas/comissões (hipótese de R$ 4 mi) | Sem orçamento: Bruno Henrique. R$ 40 mi + 4 estrangeiros: Almendra |
+| Meio | Trocar Thiago Maia por **Eric Ramires** (7,1 × 6,9) | Contrato de Thiago Maia vai até dez/2026 sem renovação confirmada; Eric custa só luvas/comissões (R$ 4 mi) | Sem orçamento: Bruno Henrique. R$ 40 mi + 4 estrangeiros: Almendra |
 | Zaga | Substituir Mercado por **Maripán** (7,7) | Já é do elenco e ocupa a vaga de estrangeiro que Mercado libera | Estável nos seis cenários; João Marcelo fica fora por lesão |
 
 As notas do exemplo são julgamentos editoriais para demonstração, não estatística automática nem opinião validada pela equipe. Os custos são hipóteses de desembolso; câmbio EUR/BRL de 6,2 para Arce. O cartão recebe o foco ao carregar o exemplo, anuncia a atualização para leitores de tela, usa texto (não só cor) para bloqueios e funciona em 375 px sem rolagem horizontal. Quem for fazer a avaliação prévia da etapa 3 deve registrar as escolhas antes de abrir os detalhes.
