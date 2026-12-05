@@ -250,3 +250,39 @@ export const mcGroups: Record<string, string[]> = {
     "atletico-lyanco",
   ],
 };
+
+/** Pesos da nota MC nos casos analisados: encaixe 40, nível esportivo 30, projeto 10. */
+export const mcWeights = { tactical: 40, quality: 30, project: 10 } as const;
+export const mcPartLabels = {
+  tactical: "Encaixe na função",
+  quality: "Nível esportivo",
+  project: "Adequação ao projeto",
+} as const;
+export type McParts = Record<keyof typeof mcWeights, number>;
+/** Componentes de cada nota analisada; a nota é a média ponderada deles. */
+export const mcParts: Record<string, McParts> = {
+  "inter-alerrandro": { tactical: 7, quality: 6.5, project: 6.5 },
+  "inter-sanabria": { tactical: 6, quality: 6, project: 5 },
+  "rivadavia-alex-arce": { tactical: 8, quality: 8.5, project: 7 },
+  "corinthians-pedro-raul": { tactical: 7.5, quality: 6.5, project: 6 },
+  "crb-mikael": { tactical: 7.5, quality: 7.5, project: 8 },
+  "inter-thiago-maia": { tactical: 7.5, quality: 7, project: 4 },
+  "inter-bruno-henrique": { tactical: 7, quality: 6.5, project: 4 },
+  "bragantino-eric-ramires": { tactical: 7, quality: 7, project: 8 },
+  "crb-crystopher": { tactical: 6.5, quality: 6.5, project: 7.5 },
+  "cerro-agustin-almendra": { tactical: 7.5, quality: 7.5, project: 7 },
+  "inter-gabriel-mercado": { tactical: 7, quality: 7, project: 3 },
+  "inter-maripan": { tactical: 8, quality: 7.5, project: 7 },
+  "cuiaba-joao-basso": { tactical: 7, quality: 7, project: 7.5 },
+  "juventude-messias": { tactical: 7, quality: 6.5, project: 6 },
+  "atletico-lyanco": { tactical: 7.5, quality: 7.5, project: 7 },
+};
+export const mcWeighted = (p: McParts) => {
+  const total = mcWeights.tactical + mcWeights.quality + mcWeights.project;
+  return (
+    (p.tactical * mcWeights.tactical +
+      p.quality * mcWeights.quality +
+      p.project * mcWeights.project) /
+    total
+  );
+};

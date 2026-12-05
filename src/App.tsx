@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import {
+  AlertTriangle,
   ArrowDownLeft,
   ArrowLeft,
   ArrowLeftRight,
@@ -34,6 +35,7 @@ import {
   Star,
   Trash2,
   Trophy,
+  Undo2,
   Upload,
   Users,
   Wallet,
@@ -55,8 +57,11 @@ import {
   playerScore,
   recommendations,
   STORAGE_KEY,
+  resetScenario,
   swapSlots,
+  teamScore,
   transferPlayer,
+  undoLastTransfer,
 } from "./domain";
 import type { AppState } from "./domain";
 import { compatible, formations, getSlots } from "./formations";
@@ -66,6 +71,7 @@ import type { User } from "./auth";
 import { News } from "./News";
 import { Settings } from "./Settings";
 import { PlayerProfile } from "./PlayerProfile";
+import { McScoreInfo } from "./McScoreInfo";
 import { Market } from "./Market";
 import { SquadInsights } from "./SquadInsights";
 import { Valuation } from "./Pricing";
@@ -105,7 +111,7 @@ type View =
 type Modal =
   | { type: "evaluation"; player: Player; source?: string }
   | { type: "swap"; player: Player }
-  | { type: "rules" | "help" | "reset" }
+  | { type: "rules" | "help" | "reset" | "clear" }
   | { type: "import"; data: AppState }
   | { type: "club"; clubId: string }
   | { type: "external" | "plan" | "contextual"; player: Player }
@@ -170,6 +176,8 @@ export default function App() {
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
   const [modal, setModal] = useState<Modal | null>(null);
   const [toast, setToast] = useState("");
+  // Mensagem à qual o botão Desfazer pertence; outros avisos não o mostram.
+  const [toastUndo, setToastUndo] = useState("");
   const [warning, setWarning] = useState("");
   const [saveStatus, setSaveStatus] = useState("Salvo localmente");
   const [position, setPosition] = useState<Position | "">("");
@@ -290,8 +298,14 @@ export default function App() {
       : "light";
   }, [preferences]);
   useEffect(() => {
-    if (!toast) return;
-    const timeout = setTimeout(() => setToast(""), 5500);
+    if (!toast) {
+      setToastUndo("");
+      return;
+    }
+    const timeout = setTimeout(
+      () => setToast(""),
+      toastUndo === toast ? 9000 : 5500,
+    );
     return () => clearTimeout(timeout);
   }, [toast]);
   async function logout() {
@@ -333,7 +347,18 @@ export default function App() {
     if (next === "overview") setLineupVisit((n) => n + 1);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
-  useEffect(()=>{const openStudy=()=>{if(window.location.hash==='#estudo-piloto'){setView('poc');setMenuOpen(false);setModal(null);window.scrollTo({top:0,behavior:'instant'});}};window.addEventListener('hashchange',openStudy);return()=>window.removeEventListener('hashchange',openStudy);},[]);
+  useEffect(() => {
+    const openStudy = () => {
+      if (window.location.hash === "#estudo-piloto") {
+        setView("poc");
+        setMenuOpen(false);
+        setModal(null);
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    };
+    window.addEventListener("hashchange", openStudy);
+    return () => window.removeEventListener("hashchange", openStudy);
+  }, []);
   useLayoutEffect(() => {
     if (view === "overview" && lineupVisit > 0)
       lineupRef.current?.scrollIntoView({
@@ -348,6 +373,21 @@ export default function App() {
     )?.[0];
     if (slotId) setSelectedSlot(slotId);
     navigate("profile");
+  }
+  function undoTransfer() {
+    try {
+      const last = state.transfers.at(-1);
+      setState(undoLastTransfer(state));
+      setToastUndo("");
+      setToast(
+        last
+          ? `Troca desfeita: ${last.outId ? findPlayer(last.outId).name : "a vaga"} voltou ao time.`
+          : "Troca desfeita.",
+      );
+    } catch (e) {
+      setToastUndo("");
+      setToast((e as Error).message);
+    }
   }
   function run(change: (s: AppState) => AppState, message: string) {
     try {
@@ -405,6 +445,9 @@ export default function App() {
       )?.[0]
     : undefined;
   const active = currentPlayers(state);
+  const spent = state.transfers.reduce((n, t) => n + t.fee, 0);
+  const hires = state.transfers.filter((t) => t.hired ?? t.fee > 0).length;
+  const lastTransfer = state.transfers.at(-1);
   const foreigners = foreignCount(state);
   const positions = getSlots(state.formation);
   const selectedPosition = positions.find(
@@ -435,8 +478,7 @@ export default function App() {
           ),
         ),
     );
-  const gradedActive =
-    active;
+  const gradedActive = active;
   const score = gradedActive.length
     ? gradedActive.reduce((n, p) => n + playerScore(p, state), 0) /
       gradedActive.length
@@ -577,23 +619,25 @@ export default function App() {
           onChange={(e) => void importData(e.target.files?.[0])}
         />
         <div className="sidebar-bottom">
-          <div className="insight-card">
-            <Sparkles size={23} />
-            <h3>
-              O melhor reforço começa
-              <br />
-              com uma boa troca.
-            </h3>
-            <p>
-              Escolha um titular e veja
-              <br />
-              quem a nota MC recomenda.
-            </p>
-            <button onClick={() => navigate("overview")}>
-              Ir para a escalação
-              <ArrowUpRight size={15} />
-            </button>
-          </div>
+          {!["overview", "exchange", "profile"].includes(view) && (
+            <div className="insight-card">
+              <Sparkles size={23} />
+              <h3>
+                O melhor reforço começa
+                <br />
+                com uma boa troca.
+              </h3>
+              <p>
+                Escolha um titular e veja
+                <br />
+                quem a nota MC recomenda.
+              </p>
+              <button onClick={() => navigate("overview")}>
+                Ir para a escalação
+                <ArrowUpRight size={15} />
+              </button>
+            </div>
+          )}
           <button
             className="help-link"
             onClick={() => setModal({ type: "help" })}
@@ -732,7 +776,11 @@ export default function App() {
                   icon={Wallet}
                   label="Orçamento disponível"
                   value={money(state.budget)}
-                  detail="Saldo simulado para contratações"
+                  detail={
+                    spent > 0
+                      ? `${money(spent)} gastos em ${hires} contratação(ões)`
+                      : "Nenhum gasto nesta simulação"
+                  }
                   green
                 />
                 <Metric
@@ -741,17 +789,16 @@ export default function App() {
                   value={`${foreigners.toString().padStart(2, "0")} / ${state.foreignLimit.toString().padStart(2, "0")}`}
                   detail={
                     foreigners >= state.foreignLimit
-                      ? "Limite do cenário atingido"
+                      ? "Limite atingido: só entram brasileiros"
                       : `${state.foreignLimit - foreigners} vaga(s) disponível(is)`
                   }
+                  alert={foreigners >= state.foreignLimit}
                 />
                 <Metric
                   icon={Star}
                   label="Nota média do time"
                   value={gradedActive.length ? scoreText(score) : "—"}
-                  detail={
-                    `${active.length} de 11 atletas escalados`
-                  }
+                  detail={`Média da nota MC · ${active.length} de 11 escalados`}
                 />
               </section>
             </>
@@ -806,6 +853,43 @@ export default function App() {
               </span>
             </div>
           )}
+          {(view === "overview" || view === "exchange") && lastTransfer && (
+            <section
+              className="simulation-status"
+              aria-label="Status da simulação"
+            >
+              <ArrowLeftRight size={18} aria-hidden="true" />
+              <p>
+                <strong>
+                  Simulação em andamento · {state.transfers.length}{" "}
+                  {state.transfers.length === 1 ? "troca" : "trocas"}
+                </strong>
+                <span>
+                  Última:{" "}
+                  {lastTransfer.outId
+                    ? findPlayer(lastTransfer.outId).name
+                    : "vaga aberta"}{" "}
+                  → {findPlayer(lastTransfer.inId).name}
+                  {lastTransfer.fee
+                    ? ` · ${money(lastTransfer.fee)}`
+                    : " · sem custo"}
+                </span>
+              </p>
+              <div>
+                <button className="button secondary" onClick={undoTransfer}>
+                  <Undo2 size={15} aria-hidden="true" />
+                  Desfazer última troca
+                </button>
+                <button
+                  className="button secondary"
+                  onClick={() => setModal({ type: "reset" })}
+                >
+                  <RotateCcw size={15} aria-hidden="true" />
+                  Restaurar elenco inicial
+                </button>
+              </div>
+            </section>
+          )}
           {(view === "overview" || view === "exchange") && (
             <>
               <div className={`dashboard-grid flow-${view}`}>
@@ -816,31 +900,35 @@ export default function App() {
                         <span className="eyebrow">A PRÓXIMA JOGADA</span>
                         <h2>Seu time, sua estratégia.</h2>
                         <p>
-                          Toque em um atleta para analisar as possibilidades.
+                          Toque em um jogador para ver o perfil, a nota MC e
+                          quem pode substituí-lo.
                         </p>
                       </div>
-                      <label className="formation-label">
-                        <span className="visually-hidden">Formação tática</span>
-                        <select
-                          aria-label="Formação tática"
-                          value={state.formation}
-                          onChange={(e) => {
+                    </div>
+                    <div
+                      className="formation-switch"
+                      role="radiogroup"
+                      aria-label="Formação tática"
+                    >
+                      <span aria-hidden="true">Formação</span>
+                      {formations.map((f) => (
+                        <button
+                          key={f}
+                          role="radio"
+                          aria-checked={state.formation === f}
+                          className={state.formation === f ? "active" : ""}
+                          onClick={() => {
+                            if (state.formation === f) return;
                             run(
-                              (s) =>
-                                arrangeFormation(
-                                  s,
-                                  e.target.value as Formation,
-                                ),
-                              "Formação atualizada. Atletas incompatíveis voltaram ao banco.",
+                              (s) => arrangeFormation(s, f as Formation),
+                              `Formação ${f} aplicada. Atletas incompatíveis voltaram ao banco.`,
                             );
                             setMoveFrom(null);
                           }}
                         >
-                          {formations.map((f) => (
-                            <option key={f}>{f}</option>
-                          ))}
-                        </select>
-                      </label>
+                          {f}
+                        </button>
+                      ))}
                     </div>
                     <div className="pitch">
                       <PitchLines />
@@ -860,7 +948,7 @@ export default function App() {
                             onClick={() => chooseSlot(slot.id)}
                             aria-label={
                               p
-                                ? `Selecionar ${p.name}, ${positionNames[slot.position]}`
+                                ? `Selecionar ${p.name}, ${positionNames[slot.position]}, nota MC ${gradeText(p, state)}`
                                 : `Escalar ${positionNames[slot.position]}, vaga ${slot.id}`
                             }
                             aria-pressed={selectedSlot === slot.id}
@@ -872,6 +960,7 @@ export default function App() {
                               </b>
                               {p && (
                                 <span className="pitch-score">
+                                  <Star size={8} aria-hidden="true" />
                                   {gradeText(p, state)}
                                 </span>
                               )}
@@ -887,24 +976,41 @@ export default function App() {
                     </div>
                     <div className="pitch-footer">
                       <span>
-                        <i className="legend-selected" />
-                        Selecionado
+                        <i className="legend-selected" aria-hidden="true" />
+                        Anel claro = selecionado
                       </span>
                       <span>{active.length}/11 escalados</span>
+                    </div>
+                    <div className="pitch-actions">
                       <button
-                        onClick={() => {
-                          if (moveFrom) {
-                            setMoveFrom(null);
-                          } else {
-                            run(
-                              clearLineup,
-                              "Todos os atletas voltaram ao banco.",
-                            );
-                          }
-                        }}
+                        className="button secondary"
+                        disabled={!lastTransfer}
+                        onClick={undoTransfer}
                       >
+                        <Undo2 size={15} aria-hidden="true" />
+                        Desfazer última troca
+                      </button>
+                      <button
+                        className="button secondary"
+                        onClick={() => setModal({ type: "reset" })}
+                      >
+                        <RotateCcw size={15} aria-hidden="true" />
+                        Restaurar elenco
+                      </button>
+                      <button
+                        className="button secondary"
+                        onClick={() =>
+                          moveFrom
+                            ? setMoveFrom(null)
+                            : setModal({ type: "clear" })
+                        }
+                      >
+                        {moveFrom ? (
+                          <X size={15} aria-hidden="true" />
+                        ) : (
+                          <Trash2 size={15} aria-hidden="true" />
+                        )}
                         {moveFrom ? "Cancelar movimento" : "Limpar escalação"}
-                        <Trash2 size={13} />
                       </button>
                     </div>
                     {moveFrom && (
@@ -957,7 +1063,9 @@ export default function App() {
                             <button
                               className="bench-action"
                               disabled={!!reasons.length}
-                              title={reasons.join(" · ")}
+                              aria-describedby={
+                                reasons.length ? `bench-why-${p.id}` : undefined
+                              }
                               onClick={() =>
                                 setModal({ type: "swap", player: p })
                               }
@@ -965,7 +1073,12 @@ export default function App() {
                               {reasons.length ? "Indisponível" : "Escalar"}
                               {!reasons.length && <ArrowRight size={12} />}
                             </button>
-                            {reasons.length > 0 && <small>{reasons[0]}</small>}
+                            {reasons.length > 0 && (
+                              <small id={`bench-why-${p.id}`}>
+                                <AlertTriangle size={11} aria-hidden="true" />
+                                {reasons[0]}
+                              </small>
+                            )}
                           </article>
                         );
                       })}
@@ -1074,6 +1187,7 @@ export default function App() {
                         )}
                       </p>
                     </div>
+                    <McScoreInfo />
                     {(state.clubId === "demo" ||
                       eligible.some((r) => r.analysis?.score !== null)) && (
                       <div
@@ -1149,9 +1263,7 @@ export default function App() {
                               {r.analysis && r.analysis.score === null
                                 ? "—"
                                 : scoreText(r.score)}
-                              <small>
-                                nota MC
-                              </small>
+                              <small>nota MC</small>
                             </span>
                           </div>
                           {mcReasons[r.player.id] && (
@@ -1161,10 +1273,10 @@ export default function App() {
                           )}
                           <div className="candidate-bottom">
                             <span>
-                              <Wallet size={13} />
+                              <Wallet size={13} aria-hidden="true" />
                               {r.current || !acquisitionCost(state, r.player)
                                 ? "Sem custo adicional"
-                                : money(acquisitionCost(state, r.player))}
+                                : `${money(acquisitionCost(state, r.player))} · saldo após: ${money(state.budget - acquisitionCost(state, r.player))}`}
                             </span>
                             {r.current ? (
                               <span className="current-tag">
@@ -1177,8 +1289,8 @@ export default function App() {
                                 }
                               >
                                 {state.squadIds.includes(r.player.id)
-                                  ? "Escalar reserva"
-                                  : "Simular troca"}
+                                  ? "Escalar"
+                                  : "Contratar"}
                                 <ArrowRight size={14} />
                               </button>
                             )}
@@ -1199,19 +1311,23 @@ export default function App() {
                     </button>
                     {!!blocked.length && (
                       <div className="blocked-list">
-                        <span className="eyebrow">FORA DO CENÁRIO ATUAL</span>
+                        <span className="eyebrow">
+                          <AlertTriangle size={13} aria-hidden="true" />
+                          NÃO CABEM NO CENÁRIO ATUAL
+                        </span>
                         {blocked.map((r) => (
                           <div className="blocked-player" key={r.player.id}>
                             <button onClick={() => openProfile(r.player)}>
                               <strong>{r.player.name}</strong>
                               <small>
-                                {money(acquisitionCost(state, r.player))} ·{" "}
-                                nota MC {scoreText(r.score)}
+                                {money(acquisitionCost(state, r.player))} · nota
+                                MC {scoreText(r.score)}
                               </small>
                             </button>
                             <div>
                               {r.reasons.map((reason) => (
                                 <span className="blocked-reason" key={reason}>
+                                  <AlertTriangle size={11} aria-hidden="true" />
                                   {reason}
                                 </span>
                               ))}
@@ -1469,14 +1585,25 @@ export default function App() {
           </button>
         ))}
       </nav>
-      {toast && (
-        <div className="toast" role="status">
-          <span>{toast}</span>
-          <button onClick={() => setToast("")} aria-label="Fechar notificação">
-            <X size={17} />
-          </button>
-        </div>
-      )}
+      <div className="toast-region" role="status" aria-live="polite">
+        {toast && (
+          <div className="toast">
+            <span>{toast}</span>
+            {toastUndo === toast && (
+              <button className="toast-action" onClick={undoTransfer}>
+                <Undo2 size={15} aria-hidden="true" />
+                Desfazer
+              </button>
+            )}
+            <button
+              onClick={() => setToast("")}
+              aria-label="Fechar notificação"
+            >
+              <X size={17} />
+            </button>
+          </div>
+        )}
+      </div>
 
       {modal?.type === "evaluation" && (
         <Dialog
@@ -1635,7 +1762,10 @@ export default function App() {
               setToast("Cenário atualizado.");
             }}
           >
-            <p>Defina quanto você pode gastar e quantos estrangeiros cabem no time.</p>
+            <p>
+              Defina quanto você pode gastar e quantos estrangeiros cabem no
+              time.
+            </p>
             <label>
               Orçamento disponível <span>R$ milhões</span>
               <input
@@ -1678,8 +1808,8 @@ export default function App() {
         <Dialog
           title={
             state.squadIds.includes(modal.player.id)
-              ? "Escalar um reserva"
-              : "Simular uma contratação"
+              ? "Confirmar escalação"
+              : "Confirmar contratação"
           }
           close={() => setModal(null)}
         >
@@ -1702,27 +1832,11 @@ export default function App() {
               <strong>{modal.player.name}</strong>
             </div>
           </div>
-          <div className="swap-totals">
-            <div>
-              <span>Custo de contratação</span>
-              <strong>{money(acquisitionCost(state, modal.player))}</strong>
-            </div>
-            <div>
-              <span>Orçamento após a troca</span>
-              <strong>
-                {money(state.budget - acquisitionCost(state, modal.player))}
-              </strong>
-            </div>
-            <div>
-              <span>Estrangeiros após a troca</span>
-              <strong>
-                {foreigners -
-                  Number(selected && selected.country !== "BR") +
-                  Number(modal.player.country !== "BR")}{" "}
-                / {state.foreignLimit}
-              </strong>
-            </div>
-          </div>
+          <SwapImpact
+            state={state}
+            slotId={selectedSlot}
+            player={modal.player}
+          />
           <p className="dialog-description">
             {selected ? `${selected.name} voltará ao banco. ` : ""}
             {state.squadIds.includes(modal.player.id)
@@ -1731,12 +1845,13 @@ export default function App() {
           </p>
           <button
             className="button primary full"
+            disabled={eligibility(state, selectedSlot, modal.player).length > 0}
             onClick={() => {
               try {
                 setState(transferPlayer(state, selectedSlot, modal.player.id));
-                setToast(
-                  "Escalação atualizada. O jogador substituído foi para o banco.",
-                );
+                const message = `${modal.player.name} entrou no time${selected ? ` e ${selected.name} foi para o banco` : ""}.`;
+                setToastUndo(message);
+                setToast(message);
                 navigate("overview");
               } catch (error) {
                 setToast((error as Error).message);
@@ -1744,7 +1859,9 @@ export default function App() {
             }}
           >
             <ArrowLeftRight size={17} />
-            Confirmar simulação
+            {state.squadIds.includes(modal.player.id)
+              ? "Confirmar escalação"
+              : `Contratar por ${money(acquisitionCost(state, modal.player))}`}
           </button>
         </Dialog>
       )}
@@ -1810,21 +1927,54 @@ export default function App() {
         </Dialog>
       )}
       {modal?.type === "reset" && (
-        <Dialog title="Recomeçar a simulação?" close={() => setModal(null)}>
+        <Dialog
+          title="Restaurar o elenco inicial?"
+          close={() => setModal(null)}
+        >
           <p className="dialog-description">
-            O elenco e as regras serão restaurados. Exporte uma cópia para
-            guardar suas avaliações, referências, planos e análises; esses
-            registros também serão apagados ao recomeçar.
+            Todas as {state.transfers.length} troca(s) serão desfeitas: o
+            elenco, a escalação, a formação e o orçamento de R$ 15 mi voltam ao
+            início. O limite de estrangeiros é mantido.
           </p>
-          <button
-            className="button danger full"
-            onClick={() => {
-              setState(initialState(state.clubId));
-              setModal(null);
-            }}
-          >
-            Recomeçar
-          </button>
+          <div className="dialog-actions">
+            <button className="button secondary" onClick={() => setModal(null)}>
+              Cancelar
+            </button>
+            <button
+              className="button danger"
+              onClick={() => {
+                setState(resetScenario(state));
+                setModal(null);
+                setToast("Elenco inicial restaurado.");
+              }}
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              Restaurar
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {modal?.type === "clear" && (
+        <Dialog title="Limpar a escalação?" close={() => setModal(null)}>
+          <p className="dialog-description">
+            Os 11 titulares vão para o banco. Ninguém sai do elenco e o
+            orçamento não muda. Você pode completar o time de novo depois.
+          </p>
+          <div className="dialog-actions">
+            <button className="button secondary" onClick={() => setModal(null)}>
+              Cancelar
+            </button>
+            <button
+              className="button danger"
+              onClick={() => {
+                run(clearLineup, "Todos os atletas voltaram ao banco.");
+                setModal(null);
+              }}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+              Limpar
+            </button>
+          </div>
         </Dialog>
       )}
       {modal?.type === "help" && (
@@ -1852,8 +2002,8 @@ export default function App() {
             </p>
             <h3>A nota MC</h3>
             <p>
-              É a nota de recomendação definida pela equipe Mercado em Campo,
-              de 0 a 10. Para Alerrandro, Thiago Maia e Mercado, ela combina
+              É a nota de recomendação definida pela equipe Mercado em Campo, de
+              0 a 10. Para Alerrandro, Thiago Maia e Mercado, ela combina
               encaixe na função, nível esportivo e adequação ao projeto, e o
               pódio compara só os candidatos que analisamos para cada vaga.
             </p>
@@ -1900,8 +2050,7 @@ export default function App() {
             </p>
             <h3>Conta e salvamento</h3>
             <p>
-              Contas e cenários são guardados no servidor local. Convidados
-              salvam neste navegador. Exporte um JSON para levar a simulação a
+              Contas e cenários são guardados no servidor local. Exporte um JSON para levar a simulação a
               outro computador. O time do coração personaliza as notícias,
               independentemente do elenco analisado.
             </p>
@@ -1910,7 +2059,7 @@ export default function App() {
               onClick={() => setModal({ type: "reset" })}
             >
               <RotateCcw size={16} />
-              Recomeçar simulação
+              Restaurar elenco inicial
             </button>
           </div>
         </Dialog>
@@ -1924,21 +2073,111 @@ function Metric({
   value,
   detail,
   green = false,
+  alert = false,
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
   detail: string;
   green?: boolean;
+  alert?: boolean;
 }) {
   return (
-    <article className={`metric ${green ? "metric-green" : ""}`}>
+    <article
+      className={`metric ${green ? "metric-green" : ""} ${alert ? "metric-alert" : ""}`}
+    >
       <div className="metric-heading">
         <span>{label}</span>
-        <Icon size={18} />
+        <Icon size={18} aria-hidden="true" />
       </div>
       <strong>{value}</strong>
-      <small>{detail}</small>
+      <small>
+        {alert && <AlertTriangle size={12} aria-hidden="true" />}
+        {detail}
+      </small>
     </article>
+  );
+}
+/** Impacto da troca antes de confirmar: orçamento, nota média e estrangeiros. */
+function SwapImpact({
+  state,
+  slotId,
+  player,
+}: {
+  state: AppState;
+  slotId: string;
+  player: Player;
+}) {
+  const reasons = eligibility(state, slotId, player);
+  const cost = acquisitionCost(state, player);
+  const outgoing = state.lineup[slotId]
+    ? findPlayer(state.lineup[slotId]!)
+    : null;
+  const after: AppState = {
+    ...state,
+    lineup: { ...state.lineup, [slotId]: player.id },
+  };
+  const before = teamScore(state);
+  const next = teamScore(after);
+  const diff = next - before;
+  const foreignNow = foreignCount(state);
+  const foreignAfter =
+    foreignNow -
+    Number(!!outgoing && outgoing.country !== "BR") +
+    Number(player.country !== "BR");
+  const rows = [
+    {
+      label: "Orçamento",
+      from: money(state.budget),
+      to: money(state.budget - cost),
+      note: cost ? `− ${money(cost)}` : "sem custo",
+      bad: reasons.includes("Acima do orçamento"),
+    },
+    {
+      label: "Nota média do time",
+      from: scoreText(before),
+      to: scoreText(next),
+      note:
+        Math.abs(diff) < 0.05
+          ? "sem mudança"
+          : `${diff > 0 ? "▲ +" : "▼ −"}${scoreText(Math.abs(diff))}`,
+      bad: false,
+    },
+    {
+      label: "Estrangeiros",
+      from: `${foreignNow} / ${state.foreignLimit}`,
+      to: `${foreignAfter} / ${state.foreignLimit}`,
+      note:
+        foreignAfter > state.foreignLimit
+          ? "acima do limite"
+          : "dentro do limite",
+      bad: reasons.includes("Limite de estrangeiros"),
+    },
+  ];
+  return (
+    <>
+      <dl className="swap-impact">
+        {rows.map((r) => (
+          <div key={r.label} className={r.bad ? "bad" : ""}>
+            <dt>{r.label}</dt>
+            <dd>
+              <span>{r.from}</span>
+              <ArrowRight size={14} aria-label="passa para" />
+              <strong>{r.to}</strong>
+              <small>
+                {r.bad && <AlertTriangle size={12} aria-hidden="true" />}
+                {r.note}
+              </small>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {reasons.length > 0 && (
+        <p className="swap-blocked" role="alert">
+          <AlertTriangle size={16} aria-hidden="true" />
+          Esta troca não pode ser feita: {reasons.join(" · ")}.
+        </p>
+      )}
+    </>
   );
 }

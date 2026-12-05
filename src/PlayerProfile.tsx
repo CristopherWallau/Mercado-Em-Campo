@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowDownLeft,
   ArrowLeftRight,
   Sparkles,
@@ -10,6 +11,7 @@ import { positionNames } from "./data";
 import type { AppState } from "./domain";
 import { acquisitionCost, playerScore } from "./domain";
 import { mcReasons } from "./mc-scores";
+import { McScoreInfo } from "./McScoreInfo";
 import { Avatar, dateText, money, scoreText } from "./ui";
 
 export function PlayerProfile({
@@ -140,6 +142,7 @@ export function PlayerProfile({
             {reason ??
               "Nota definida pela equipe Mercado em Campo para comparar opções na mesma posição."}
           </p>
+          <McScoreInfo player={player} />
         </div>
       </div>
       <div className="player-profile-footer panel">
@@ -152,6 +155,7 @@ export function PlayerProfile({
         </p>
         {!starter && reasons.length > 0 && (
           <p className="profile-restrictions">
+            <AlertTriangle size={14} aria-hidden="true" />{" "}
             {reasons.join(" · ")}. Selecione uma posição compatível na
             escalação.
           </p>
@@ -166,7 +170,7 @@ export function PlayerProfile({
             ? "Trocar jogador"
             : owned
               ? "Escalar jogador"
-              : "Simular contratação"}
+              : `Contratar por ${money(acquisitionCost(state, player))}`}
         </button>
         {starter && (
           <div className="profile-secondary-actions">

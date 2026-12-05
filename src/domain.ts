@@ -26,6 +26,8 @@ export type Transfer = {
   inId: string;
   fee: number;
   at: string;
+  /** true quando o atleta foi contratado (não estava no elenco). */
+  hired?: boolean;
 };
 export type AppState = {
   schemaVersion: 2;
@@ -217,9 +219,48 @@ export const transferPlayer = (
         inId: playerId,
         fee,
         at: new Date().toISOString(),
+        hired: !state.squadIds.includes(playerId),
       },
     ],
   };
+};
+/** Desfaz a última troca: devolve o titular, o orçamento e, se foi contratação, o elenco. */
+export const undoLastTransfer = (state: AppState): AppState => {
+  const last = state.transfers.at(-1);
+  if (!last) throw new Error("Não há troca para desfazer.");
+  if (state.lineup[last.slotId] !== last.inId)
+    throw new Error(
+      "A escalação mudou depois desta troca. Restaure o elenco para recomeçar.",
+    );
+  if (last.outId && Object.values(state.lineup).includes(last.outId))
+    throw new Error(
+      "O jogador que saiu já está em outra posição. Restaure o elenco para recomeçar.",
+    );
+  const hired = last.hired ?? last.fee > 0;
+  return {
+    ...state,
+    budget: Number((state.budget + last.fee).toFixed(8)),
+    squadIds: hired
+      ? state.squadIds.filter((id) => id !== last.inId)
+      : state.squadIds,
+    lineup: { ...state.lineup, [last.slotId]: last.outId },
+    transfers: state.transfers.slice(0, -1),
+  };
+};
+/** Volta ao elenco, orçamento e escalação iniciais do clube, mantendo preferências. */
+export const resetScenario = (state: AppState): AppState => ({
+  ...initialState(state.clubId),
+  foreignLimit: state.foreignLimit,
+  evaluations: state.evaluations,
+  favorites: state.favorites,
+  recommendation: state.recommendation,
+});
+/** Nota média dos titulares escalados. */
+export const teamScore = (state: AppState) => {
+  const active = currentPlayers(state);
+  return active.length
+    ? active.reduce((n, p) => n + playerScore(p, state), 0) / active.length
+    : 0;
 };
 export function arrangeFormation(
   state: AppState,
@@ -407,6 +448,7 @@ export const parseState = (input: unknown): AppState => {
       outId: tr.outId as string | null,
       fee: tr.fee,
       at: tr.at,
+      ...(typeof tr.hired === "boolean" ? { hired: tr.hired } : {}),
     });
   }
   const state: AppState = {

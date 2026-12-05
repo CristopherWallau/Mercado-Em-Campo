@@ -527,7 +527,8 @@ export function Market({
                             {!starter && !reasons.length && (
                               <button
                                 className="icon-button green"
-                                aria-label={`Simular troca por ${p.name}`}
+                                aria-label={`Trocar por ${p.name}`}
+                                title={`Trocar por ${p.name}`}
                                 onClick={() => onSwap(p)}
                               >
                                 <ArrowLeftRight size={17} />
