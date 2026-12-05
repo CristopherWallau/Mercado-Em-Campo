@@ -6,7 +6,7 @@ App web responsivo de análise de elenco, recomendações de substituição e av
 
 ## Versão para o usuário
 
-O usuário não avalia jogadores: ele escolhe um titular, abre **Trocar jogador** e vê o pódio ordenado pela **nota de recomendação MC**, definida pela equipe em `src/mc-scores.ts`. Para Alerrandro, Thiago Maia e Mercado, o pódio compara só os cinco nomes que analisamos (Mikael é recomendado no ataque, Maripán na zaga, e Eric Ramires no meio, porque o contrato de Thiago Maia vai só até dezembro de 2026). O menu tem Escalação, Mercado, Notícias e Configurações; Estudo piloto, Preços MC e Avaliações saíram da navegação, e o código continua no projeto.
+O usuário não avalia jogadores: ele escolhe um titular, abre **Trocar jogador** e vê o pódio ordenado pela **nota de recomendação MC**, definida pela equipe em `src/mc-scores.ts`. Para Alerrandro, Thiago Maia e Mercado, o pódio compara só os cinco nomes que analisamos (Mikael é recomendado no ataque, Maripán na zaga, e Eric Ramires no meio, porque o contrato de Thiago Maia vai só até dezembro de 2026). O menu tem Escalação, Mercado, Notícias e Configurações; Estudo piloto, Preços MC e Avaliações saíram da navegação, e o código continua no projeto. É preciso entrar com uma conta; o modo convidado foi removido.
 
 ## Rodar localmente
 
@@ -25,7 +25,7 @@ Para acessar no celular conectado à mesma rede:
 npm run dev -- --host 0.0.0.0
 ```
 
-Abra `http://IP-DO-COMPUTADOR:5173` no celular. A conta fica no servidor do computador; no modo convidado, cada navegador tem sua própria simulação.
+Abra `http://IP-DO-COMPUTADOR:5173` no celular. A conta fica no servidor do computador.
 
 O banco das contas é criado em `.data/mercado.sqlite`. Essa pasta não vai para o Git. Faça cópia da pasta para preservar contas ao mover o projeto.
 
@@ -33,7 +33,6 @@ O banco das contas é criado em `.data/mercado.sqlite`. Essa pasta não vai para
 
 - Cadastro por e-mail e senha, nome, telefone opcional e time do coração (Inter, Grêmio, Palmeiras ou Flamengo).
 - Login, lembrança de sessão, saída, edição de perfil e troca de senha. Senhas são derivadas com scrypt e salt; a sessão usa cookie HttpOnly e SameSite, com token aleatório armazenado como hash no banco.
-- Entrada como convidado, sem informar dados pessoais.
 - Interface clara e minimalista, com navegação lateral branca e verde como destaque. Campo vetorial proporcional e painel de profundidade do elenco, reservas e destaques. Fotos oficiais disponíveis nos perfis; quando ausentes, aparecem as iniciais.
 - Ao tocar no atleta, abre primeiro o perfil. **Trocar jogador**, no fim do perfil, abre a página de substituição. Confirmar a troca retorna imediatamente ao campo atualizado.
 - **Voltar para a escalação** e a navegação **Escalação** sempre abrem o campo, inclusive quando a página já estava na área de escalação.
@@ -50,7 +49,7 @@ O banco das contas é criado em `.data/mercado.sqlite`. Essa pasta não vai para
 - O valor da equipe para atletas reais começa vazio, sem preencher automaticamente um preço fictício. A pesquisa pode abrir a avaliação já com a fonte da negociação.
 - Oito notícias oficiais dos quatro clubes com data, filtros, leitura de contexto, favoritos locais e ligação direta para avaliar um jogador usando a notícia como fonte.
 - Configurações com perfil, time do coração, temas claro/escuro, filtro inicial das notícias, senha, privacidade, ajuda e exportação.
-- Salvamento do cenário na conta local; convidados usam localStorage. Exportação e importação JSON com validação e confirmação.
+- Salvamento do cenário na conta local. Exportação e importação JSON com validação e confirmação.
 
 O time do coração personaliza o feed. O **elenco em análise** pode ser alterado independentemente, com confirmação antes de iniciar outro time. As avaliações e favoritos são mantidos ao trocar o clube analisado; a escalação, o saldo e o histórico de trocas são reiniciados.
 
@@ -111,7 +110,7 @@ Exemplo de conciliação: a [apresentação de Freitas no ge](https://ge.globo.c
 
 ## Roteiro de apresentação
 
-1. Crie uma conta escolhendo um dos quatro clubes, ou entre como convidado para analisar o Inter. O seletor permite mudar o elenco depois.
+1. Crie uma conta escolhendo um dos quatro clubes, ou entre na sua conta. O seletor permite mudar o elenco depois.
 2. Mostre o campo e altere a formação. Selecione um atleta para abrir seu perfil; use **Trocar jogador** para ver o pódio. Confirme uma substituição para retornar ao campo atualizado.
 3. No Inter, selecione Alerrandro. Com limite de três estrangeiros, Sanabria aparece bloqueado; com quatro, ele se torna uma alternativa do próprio banco, sem custo.
 4. Confirme uma troca interna e mostre o antigo titular no banco. Envie um atleta ao banco e preencha a vaga novamente.
@@ -215,7 +214,7 @@ Abra http://127.0.0.1:5174. `npm run preview` serve apenas a interface; use `npm
 
 ```text
 src/App.tsx           # Workspace, escalação, mercado e avaliações
-src/auth.tsx          # Entrada, cadastro, convidado e cliente da API
+src/auth.tsx          # Entrada, cadastro e cliente da API
 src/News.tsx          # Feed, filtros, favoritos e contexto
 src/Settings.tsx      # Conta, preferências, senha e privacidade
 src/ui.tsx            # Elementos compartilhados e formulário de avaliação

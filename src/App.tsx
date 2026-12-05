@@ -223,25 +223,20 @@ export default function App() {
         if (!active) return;
         if (result.user) enter(result.user, result.scenario);
         else {
-          let guest = null;
+          // O modo convidado foi removido: sem conta, mostra a entrada.
           try {
-            guest = JSON.parse(sessionStorage.getItem("mec:guest") ?? "null");
+            sessionStorage.removeItem("mec:guest");
           } catch {
-            /* Show login. */
+            /* Nada a limpar. */
           }
-          if (
-            guest?.id === "guest" &&
-            clubs.some((c) => c.id === guest.favoriteClub)
-          )
-            enter(guest);
-          else setLoading(false);
+          setLoading(false);
         }
       })
       .catch(() => {
         if (active) {
           setLoading(false);
           setAuthError(
-            "O servidor de contas está indisponível. A entrada como convidado continua funcionando.",
+            "O servidor de contas está indisponível. Confira se o app está rodando e tente novamente.",
           );
         }
       });

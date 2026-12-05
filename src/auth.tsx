@@ -28,7 +28,7 @@ export async function api<T>(
     data = await response.json();
   } catch {
     throw new Error(
-      "O servidor não respondeu. Você pode entrar como convidado e continuar localmente.",
+      "O servidor não respondeu. Confira se o app está rodando e tente novamente.",
     );
   }
   if (!response.ok) throw new Error(data.error ?? "Não foi possível concluir.");
@@ -208,28 +208,26 @@ export function AuthScreen({
                 Lembrar de mim
               </label>
             )}
-            <fieldset className="club-picker">
-              <legend>
-                {register
-                  ? "Seu time do coração"
-                  : "Escolha um time para explorar como convidado"}
-              </legend>
-              {clubs
-                .filter((c) => c.id !== "demo")
-                .map((c) => (
-                  <label key={c.id} className={club === c.id ? "picked" : ""}>
-                    <input
-                      type="radio"
-                      name="favoriteClub"
-                      value={c.id}
-                      checked={club === c.id}
-                      onChange={() => setClub(c.id)}
-                    />
-                    <ClubBadge id={c.id} />
-                    <span>{c.name}</span>
-                  </label>
-                ))}
-            </fieldset>
+            {register && (
+              <fieldset className="club-picker">
+                <legend>Seu time do coração</legend>
+                {clubs
+                  .filter((c) => c.id !== "demo")
+                  .map((c) => (
+                    <label key={c.id} className={club === c.id ? "picked" : ""}>
+                      <input
+                        type="radio"
+                        name="favoriteClub"
+                        value={c.id}
+                        checked={club === c.id}
+                        onChange={() => setClub(c.id)}
+                      />
+                      <ClubBadge id={c.id} />
+                      <span>{c.name}</span>
+                    </label>
+                  ))}
+              </fieldset>
+            )}
             {error && (
               <p className="form-error" role="alert">
                 {error}
@@ -248,24 +246,6 @@ export function AuthScreen({
               <ArrowRight size={17} />
             </button>
           </form>
-          <div className="auth-divider">
-            <span>ou conheça o app primeiro</span>
-          </div>
-          <button
-            className="button guest-button full"
-            onClick={() =>
-              enter({
-                id: "guest",
-                name: "Convidado",
-                email: "",
-                phone: "",
-                favoriteClub: club,
-              })
-            }
-          >
-            Entrar como convidado
-            <ArrowRight size={17} />
-          </button>
           <div className="auth-security">
             <ShieldCheck size={16} />
             <span>Sua conta e suas análises ficam neste servidor local.</span>
