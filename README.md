@@ -2,6 +2,10 @@
 
 App web responsivo de análise de elenco, recomendações de substituição e avaliações próprias. A versão 0.2 implementa os fluxos do [Figma](https://www.figma.com/design/ap9HrNpW4XeXNTPdUwNoVW/Sem-t%C3%ADtulo?node-id=0-1) e dos esboços: entrada, cadastro com time do coração, escalação, formações, reservas, notícias e configurações.
 
+> **Chegou agora no projeto?** Comece pelo [Guia do Mercado em Campo](docs/guia/README.md): o que o app faz, mapa do código, de onde vêm os dados, como a nota MC e os valores são calculados (incluindo a regressão hedônica), banco de dados e avaliação de IHC.
+>
+> **Site para testar:** https://cristopherwallau.github.io/Mercado-Em-Campo/
+
 **A base contém 88 jogadores reais de Internacional, Grêmio, Palmeiras e Flamengo, consultados em 15/11/2026. Notas iniciais, atributos financeiros e orçamento são hipóteses de simulação.** O app não trata esses números como cotações, preços de venda ou orçamento real dos clubes.
 
 ## Versão para o usuário
