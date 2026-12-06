@@ -5,6 +5,7 @@ import type { Player } from "./data";
 import { clubs, positionNames } from "./data";
 import { safeSource, playerScore } from "./domain";
 import type { Evaluation, AppState } from "./domain";
+import { asset } from "./asset";
 
 export const money = (n: number) =>
   `R$ ${n.toLocaleString("pt-BR", { maximumFractionDigits: 8 })} mi`;
@@ -32,7 +33,7 @@ export function Avatar({
     >
       {player.photo && !failed ? (
         <img
-          src={player.photo}
+          src={asset(player.photo)}
           alt=""
           loading="lazy"
           decoding="async"

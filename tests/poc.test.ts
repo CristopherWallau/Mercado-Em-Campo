@@ -543,7 +543,7 @@ test("rascunho antigo preserva notas e custos e recebe situação pendente ou al
   const upgraded = parsePoc(JSON.parse(JSON.stringify(old)));
   assert.equal(upgraded.inputs[carlos].quality, 8);
   assert.equal(upgraded.inputs[carlos].fee, 4);
-  assert.equal(upgraded.inputs[carlos].availability!.status, "negotiating");
+  assert.equal(upgraded.inputs[carlos].availability!.status, "unavailable");
   assert.equal(upgraded.inputs[vitor].availability!.status, "unknown");
   assert.ok(pocProblems(upgraded).some((p) => p.includes("disponibilidade")));
   assert.ok(!rankPoc(upgraded).topIds.includes(carlos));
@@ -616,7 +616,7 @@ test("estudo começa com cinco jogadores reais da mesma posição e nenhuma aval
     { ...c.inputs[carlos], availability: undefined },
     { ...emptyPocInput(), availability: undefined },
   );
-  assert.equal(c.inputs[carlos].availability?.status, "negotiating");
+  assert.equal(c.inputs[carlos].availability?.status, "unavailable");
   assert.ok(pocProblems(c).length);
   assert.deepEqual(rankPoc(c).topIds, []);
   assert.equal(parsePoc(c).clubId, "inter");

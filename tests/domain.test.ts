@@ -20,7 +20,8 @@ import {
 import { formations, getSlots, compatible } from "../src/formations.ts";
 
 test("pódio bloqueia estrangeiro, mesmo com nota superior e custo menor", () => {
-  const state = initialState();
+  // O elenco de demonstração já tem 3 estrangeiros: limite 3 = sem vaga.
+  const state = { ...initialState(), foreignLimit: 3 };
   const ranked = recommendations(state, "st");
   assert.equal(ranked[0].player.id, "p12");
   assert.deepEqual(ranked.find((r) => r.player.id === "p13")?.reasons, [
@@ -35,11 +36,15 @@ test("com orçamento zero, recomenda manter o titular sem custo", () => {
   assert.equal(ranked.filter((r) => !r.reasons.length).length, 1);
   assert.throws(() => transferPlayer(state, "st", "p12"), /orçamento/);
 });
-test("permite trocar um estrangeiro por outro sem consumir vaga adicional", () => {
-  const state = initialState();
+test("contratar estrangeiro ocupa vaga no elenco, mesmo trocando outro estrangeiro", () => {
+  const full = { ...initialState(), foreignLimit: 3 };
+  assert.deepEqual(eligibility(full, "lw", findPlayer("p26")), [
+    "Limite de estrangeiros",
+  ]);
+  const state = { ...initialState(), foreignLimit: 4 };
   assert.deepEqual(eligibility(state, "lw", findPlayer("p26")), []);
   const next = transferPlayer(state, "lw", "p26");
-  assert.equal(foreignCount(next), 3);
+  assert.equal(foreignCount(next), 4);
   assert.equal(next.budget, 6);
 });
 test("aumentar o limite libera a melhor alternativa estrangeira", () => {
@@ -86,6 +91,7 @@ test("avaliação altera nota e ranking; valor próprio não altera custo", () =
     author: "Equipe",
     updatedAt: new Date().toISOString(),
   };
+  state.foreignLimit = 3;
   assert.equal(playerScore(findPlayer("p10"), state), 8.52);
   assert.equal(recommendations(state, "st")[0].current, true);
   assert.equal(ownValue(findPlayer("p10"), state), 30);
@@ -119,12 +125,16 @@ test("importação rejeita esquema inválido, orçamento, posições, duplicatas
     { ...state, budget: Infinity },
     { ...state, lineup: { ...state.lineup, st: "p16" } },
     { ...state, lineup: { ...state.lineup, cb1: "p04" } },
-    { ...state, foreignLimit: 2 },
     { ...state, foreignLimit: 3.5 },
     { ...state, favorites: ["unknown"] },
   ]) {
     assert.throws(() => parseState(invalid), /inválido/);
   }
+});
+test("cenário antigo com limite menor que os estrangeiros do elenco é ajustado", () => {
+  const state = { ...initialState("inter"), foreignLimit: 3 };
+  const parsed = parseState(state);
+  assert.equal(parsed.foreignLimit, Math.max(11, foreignCount(state)));
 });
 test("fontes aceitam apenas HTTP(S); importação rejeita avaliação malformada", () => {
   assert.equal(safeSource("https://example.org/noticia"), true);
@@ -166,13 +176,14 @@ test("país sem confirmação impede recomendação de contratação", () => {
 test("troca interna não consome orçamento e mantém o titular no banco", () => {
   const state = initialState("inter");
   state.budget = 0;
-  state.foreignLimit = 4;
+  state.foreignLimit = foreignCount(state);
   const next = transferPlayer(state, "st", "inter-sanabria");
   assert.equal(acquisitionCost(state, findPlayer("inter-sanabria")), 0);
   assert.equal(next.budget, 0);
   assert.ok(next.squadIds.includes("inter-alerrandro"));
   assert.ok(!Object.values(next.lineup).includes("inter-alerrandro"));
-  assert.equal(foreignCount(next), 4);
+  // Escalar quem já é do elenco não muda a contagem de estrangeiros.
+  assert.equal(foreignCount(next), foreignCount(state));
 });
 test("formações preservam atletas compatíveis, sem duplicação ou custo", () => {
   const state = initialState("inter");
@@ -191,7 +202,8 @@ test("formações preservam atletas compatíveis, sem duplicação ou custo", ()
     assert.deepEqual(parseState(next), next);
   }
   const fourFourTwo = arrangeFormation(state, "4-4-2");
-  assert.equal(fourFourTwo.lineup.cm2, null);
+  // A segunda vaga de atacante usa o reserva do elenco.
+  assert.equal(fourFourTwo.lineup.cm2, "inter-sanabria");
   assert.equal(fourFourTwo.lineup.cb2, "inter-gabriel-mercado");
 });
 test("limpar permite vagas abertas e completar usa somente o elenco", () => {

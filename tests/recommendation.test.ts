@@ -9,6 +9,7 @@ import {
   eligibility,
   transferPlayer,
   playerScore,
+  foreignCount,
 } from "../src/domain.ts";
 import {
   assessmentKey,
@@ -207,6 +208,8 @@ test("critérios desativados não exigem dados e mudar pesos recalcula o ranking
 });
 test("pódio dos casos MC compara apenas o grupo analisado, pela nota MC", () => {
   const s = fixture();
+  // Sem vaga de estrangeiro no elenco, Arce (Paraguai) fica de fora.
+  s.foreignLimit = foreignCount(s);
   const ranked = recommendations(s, "st");
   assert.ok(
     ranked.every((r) =>

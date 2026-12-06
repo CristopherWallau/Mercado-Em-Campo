@@ -9,6 +9,8 @@ import type { Player, Position } from "./data.ts";
  * 10). Os demais atletas reais usam a nota já cadastrada no catálogo.
  */
 export const mcReasons: Record<string, string> = {
+  "gremio-carlos-vinicius":
+    "Contrato com o Vasco e multa rescisória de R$ 50 mi: contratação praticamente inviável no orçamento atual.",
   "inter-alerrandro":
     "Conhece o modelo de jogo e participa da pressão, mas a produção de gols não garante a vaga para 2027.",
   "inter-sanabria":
@@ -59,6 +61,10 @@ export const mcScores: Record<string, number> = {
   "atletico-lyanco": 7.44,
 };
 
+/** Fotos oficiais baixadas para public/players. */
+const photos: Record<string, string> = {
+  "inter-thiago-maia": "/players/inter-thiago-maia.jpg",
+};
 const extra = (
   id: string,
   name: string,
@@ -90,7 +96,7 @@ const extra = (
   attributes: [],
   source,
   checkedAt: "2026-11-17",
-  photo: null,
+  photo: photos[id] ?? null,
   real: true,
 });
 

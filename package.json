@@ -12,7 +12,10 @@
     "data:research": "node scripts/build-research.mjs",
     "data:check": "node scripts/build-research.mjs --check",
     "data:free": "node scripts/sync-free-data.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "news:fetch": "node scripts/fetch-news.mjs",
+    "db:model": "node --experimental-strip-types --no-warnings scripts/build-db-model.ts",
+    "db:diagram": "node --no-warnings scripts/build-er-diagram.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",

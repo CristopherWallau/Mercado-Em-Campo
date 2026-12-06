@@ -4,6 +4,8 @@ import { ArrowRight, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { clubs } from "./data";
 import { Brand, ClubBadge } from "./ui";
 import type { AppState } from "./domain";
+import { STATIC_MODE } from "./asset";
+import { localApi } from "./local-api";
 
 export type User = {
   id: string;
@@ -17,6 +19,7 @@ export async function api<T>(
   method = "GET",
   body?: unknown,
 ): Promise<T> {
+  if (STATIC_MODE) return (await localApi(path, method, body)) as T;
   const response = await fetch(`/api${path}`, {
     method,
     credentials: "same-origin",
@@ -248,7 +251,11 @@ export function AuthScreen({
           </form>
           <div className="auth-security">
             <ShieldCheck size={16} />
-            <span>Sua conta e suas análises ficam neste servidor local.</span>
+            <span>
+              {STATIC_MODE
+                ? "Versão de teste: sua conta e suas análises ficam salvas só neste navegador."
+                : "Sua conta e suas análises ficam neste servidor local."}
+            </span>
           </div>
           <p className="auth-footnote">
             <LockKeyhole size={12} />

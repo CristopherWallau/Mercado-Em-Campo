@@ -1,5 +1,5 @@
 import { players, clubs } from "./data.ts";
-import { initialState, eligibility, foreignCount } from "./domain.ts";
+import { initialState, eligibility, lineupForeignCount } from "./domain.ts";
 import { planKey } from "./recommendation.ts";
 import type { AppState } from "./domain.ts";
 import { todayInBrazil } from "./valuation.ts";
@@ -129,7 +129,7 @@ export function pocBase(c: Pick<PocConfig, "clubId" | "slotId" | "studyId">) {
   return base;
 }
 export const pocForeignCount = (state: AppState) =>
-  foreignCount(state, pocFind);
+  lineupForeignCount(state, pocFind);
 export function pocCandidates(
   c: Pick<PocConfig, "clubId" | "slotId" | "studyId">,
 ) {
@@ -184,13 +184,12 @@ export function initialPoc(
   clubId = "inter",
   slotId: PocSlotId = "st",
 ): PocConfig {
-  const base = initialState(clubId);
   return {
     slotId,
     clubId,
     analyst: "",
     budget: 15,
-    foreignLimit: base.foreignLimit,
+    foreignLimit: 3,
     weights: { tactical: 40, quality: 30, affordability: 0, project: 10 },
     selected: pocInitialGroup({ clubId, slotId }),
     inputs: Object.fromEntries(
@@ -436,6 +435,7 @@ export function rankPoc(
                 pocRole(c).id,
                 { ...p, estimatedFee: cost },
                 pocFind,
+                "lineup",
               )),
       ];
       const score =

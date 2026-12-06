@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Bookmark,
@@ -6,9 +6,56 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import articles from "./content/news.json";
+import curated from "./content/news.json";
 import { dateText, Dialog } from "./ui";
-export type Article = (typeof articles)[number];
+import { asset } from "./asset";
+export type Article = {
+  id: string;
+  clubId: string;
+  category: string;
+  date: string;
+  title: string;
+  summary: string;
+  url: string;
+  playerId: string | null;
+  publisher: string;
+  photo: string | null;
+};
+type LiveFeed = { updatedAt: string; articles: Article[] };
+const isArticle = (a: unknown): a is Article => {
+  const x = a as Article;
+  return (
+    !!x &&
+    typeof x.id === "string" &&
+    typeof x.title === "string" &&
+    typeof x.date === "string" &&
+    typeof x.url === "string" &&
+    /^https:\/\//.test(x.url)
+  );
+};
+/** Manchetes do dia (public/news-live.json, gerado 1x por dia). */
+function useLiveNews() {
+  const [feed, setFeed] = useState<LiveFeed | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetch(asset("/news-live.json")!, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data || !Array.isArray(data.articles)) return;
+        setFeed({
+          updatedAt: String(data.updatedAt ?? ""),
+          articles: data.articles.filter(isArticle),
+        });
+      })
+      .catch(() => {
+        /* Sem feed do dia: mostra só a curadoria. */
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return feed;
+}
 export function News({
   accountId,
   favoriteClub,
@@ -34,6 +81,20 @@ export function News({
     }
   });
   const [onlySaved, setOnlySaved] = useState(false);
+  const live = useLiveNews();
+  const articles: Article[] = [
+    ...(live?.articles ?? []),
+    ...(curated as Article[]),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  const updatedLabel = live?.updatedAt
+    ? new Date(live.updatedAt).toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+  const seenUrls = new Set<string>();
   const visible = articles.filter(
     (a) =>
       (filter !== "Meu time" || a.clubId === favoriteClub) &&
@@ -41,7 +102,9 @@ export function News({
       (!onlySaved || saved.includes(a.id)) &&
       `${a.title} ${a.publisher}`
         .toLocaleLowerCase()
-        .includes(query.toLocaleLowerCase()),
+        .includes(query.toLocaleLowerCase()) &&
+      !seenUrls.has(a.url) &&
+      !!seenUrls.add(a.url),
   );
   function bookmark(id: string) {
     const next = saved.includes(id)
@@ -89,7 +152,9 @@ export function News({
         ))}
         <span>
           <SlidersHorizontal size={14} />
-          Curadoria · 15 nov 2026
+          {updatedLabel
+            ? `Atualizado em ${updatedLabel}`
+            : "Curadoria · 15 nov 2026"}
         </span>
       </div>
       <div className="news-grid">
@@ -103,7 +168,16 @@ export function News({
               onClick={() => setArticle(a)}
               aria-label={`Ler ${a.title}`}
             >
-              {a.photo ? <img src={a.photo} alt="" /> : <span>MC</span>}
+              {a.photo ? (
+                <img
+                  src={asset(a.photo)}
+                  alt=""
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <span>MC</span>
+              )}
               <span className="news-category">{a.category}</span>
               {i === 0 && <b className="featured-label">EM DESTAQUE</b>}
             </button>
@@ -153,9 +227,9 @@ export function News({
         </div>
       )}
       <p className="data-footnote">
-        Seleção de notícias oficiais com data de publicação. Este feed é um
-        recorte salvo em 15/11/2026; não há atualização automática. Fotografias:
-        divulgação dos clubes.
+        {updatedLabel
+          ? `Manchetes do dia buscadas automaticamente uma vez por dia no ge (última atualização: ${updatedLabel}), junto com a seleção de notícias oficiais de 15/11/2026. Fotos e matérias: ge. Abra a matéria completa na fonte.`
+          : "Seleção de notícias oficiais com data de publicação, salva em 15/11/2026. Fotografias: divulgação dos clubes."}
       </p>
       {article && (
         <Dialog
@@ -165,7 +239,12 @@ export function News({
         >
           <div className="article-detail">
             {article.photo && (
-              <img className="article-cover" src={article.photo} alt="" />
+              <img
+                className="article-cover"
+                src={asset(article.photo)}
+                alt=""
+                referrerPolicy="no-referrer"
+              />
             )}
             <span className="eyebrow">
               {article.category} · {dateText(article.date)}

@@ -5,3 +5,6 @@ test-results/
 playwright-report/
 *.local
 .data/
+
+# Gerado pelo npm run news:fetch (no deploy, 1x por dia)
+public/news-live.json

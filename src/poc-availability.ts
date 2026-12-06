@@ -15,11 +15,11 @@ export const MAX_AVAILABILITY_AGE = 30;
 export function initialAvailability(id: string): PocAvailability {
   if (id === "gremio-carlos-vinicius")
     return {
-      status: "negotiating",
-      checkedOn: "2026-11-17",
+      status: "unavailable",
+      checkedOn: "2026-12-05",
       source:
         "https://ge.globo.com/futebol/times/vasco/noticia/2026/10/28/vasco-negocia-a-contratacao-de-carlos-vinicius-do-gremio-para-2027.ghtml",
-      note: "Há notícias de negociação com o Vasco para 2027 e versões divergentes sobre acerto. Suspenso por prudência neste estudo até revisão; não é confirmação oficial de transferência.",
+      note: "Tem contrato com o Vasco e multa rescisória de R$ 50 mi: contratação praticamente inviável no orçamento do cenário.",
     };
   return { status: "unknown", checkedOn: null, source: "", note: "" };
 }

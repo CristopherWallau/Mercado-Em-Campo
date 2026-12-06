@@ -72,6 +72,7 @@ import { News } from "./News";
 import { Settings } from "./Settings";
 import { PlayerProfile } from "./PlayerProfile";
 import { McScoreInfo } from "./McScoreInfo";
+import { STATIC_MODE } from "./asset";
 import { Market } from "./Market";
 import { SquadInsights } from "./SquadInsights";
 import { Valuation } from "./Pricing";
@@ -111,6 +112,7 @@ type View =
 type Modal =
   | { type: "evaluation"; player: Player; source?: string }
   | { type: "swap"; player: Player }
+  | { type: "vacant"; slotId: string }
   | { type: "rules" | "help" | "reset" | "clear" }
   | { type: "import"; data: AppState }
   | { type: "club"; clubId: string }
@@ -267,18 +269,15 @@ export default function App() {
     if (user.id === "guest") return;
     const controller = new AbortController();
     const timeout = setTimeout(() => {
-      fetch("/api/scenario", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state),
-        signal: controller.signal,
-      })
-        .then((r) => {
-          if (!r.ok) throw Error();
-          setSaveStatus("Salvo na sua conta");
+      api("/scenario", "PUT", state)
+        .then(() => {
+          if (!controller.signal.aborted)
+            setSaveStatus(
+              STATIC_MODE ? "Salvo neste navegador" : "Salvo na sua conta",
+            );
         })
-        .catch((e) => {
-          if (e.name !== "AbortError")
+        .catch(() => {
+          if (!controller.signal.aborted)
             setSaveStatus("Cópia local · sem conexão");
         });
     }, 550);
@@ -544,7 +543,7 @@ export default function App() {
     setSelectedSlot(id);
     const playerId = state.lineup[id];
     if (playerId) openProfile(findPlayer(playerId));
-    else navigate("exchange");
+    else setModal({ type: "vacant", slotId: id });
   }
   if (loading)
     return (
@@ -785,11 +784,11 @@ export default function App() {
                 />
                 <Metric
                   icon={Users}
-                  label="Estrangeiros escalados"
+                  label="Estrangeiros no elenco"
                   value={`${foreigners.toString().padStart(2, "0")} / ${state.foreignLimit.toString().padStart(2, "0")}`}
                   detail={
                     foreigners >= state.foreignLimit
-                      ? "Limite atingido: só entram brasileiros"
+                      ? "Limite atingido: só contratar brasileiros"
                       : `${state.foreignLimit - foreigners} vaga(s) disponível(is)`
                   }
                   alert={foreigners >= state.foreignLimit}
@@ -1780,22 +1779,22 @@ export default function App() {
               />
             </label>
             <label>
-              Limite de estrangeiros escalados
+              Limite de estrangeiros no elenco
               <input
                 name="foreignLimit"
                 aria-label="Limite de estrangeiros"
                 type="number"
                 min={foreigners}
-                max="11"
+                max="40"
                 step="1"
                 defaultValue={state.foreignLimit}
                 required
               />
             </label>
             <p className="form-note">
-              Há {foreigners} estrangeiros escalados. Troque um deles ou envie
-              ao banco antes de reduzir o limite. Esta é uma regra configurável
-              da simulação.
+              Há {foreigners} estrangeiros no elenco, contando o banco. O
+              limite não pode ficar abaixo disso. Contratar um estrangeiro
+              ocupa uma vaga; escalar quem já é do elenco não muda a contagem.
             </p>
             <button className="button primary full" type="submit">
               <Check size={17} />
@@ -1954,6 +1953,97 @@ export default function App() {
           </div>
         </Dialog>
       )}
+      {modal?.type === "vacant" &&
+        (() => {
+          const slot = positions.find((p) => p.id === modal.slotId);
+          if (!slot) return null;
+          const reserves = state.squadIds
+            .filter((id) => !Object.values(state.lineup).includes(id))
+            .map(findPlayer)
+            .filter((p) => compatible(p, slot))
+            .sort((a, b) => playerScore(b, state) - playerScore(a, state));
+          return (
+            <Dialog
+              title={`Quem entra como ${positionNames[slot.position].toLowerCase()}?`}
+              close={() => setModal(null)}
+            >
+              <p className="dialog-description">
+                Esta vaga está aberta. Escale alguém do seu elenco, sem custo,
+                ou procure um reforço no mercado.
+              </p>
+              <section className="vacant-section" aria-labelledby="vacant-squad">
+                <h3 id="vacant-squad">
+                  <Users size={16} aria-hidden="true" />
+                  Do seu elenco · sem custo
+                </h3>
+                {reserves.length ? (
+                  <ul className="vacant-list">
+                    {reserves.map((p) => {
+                      const why = eligibility(state, slot.id, p);
+                      return (
+                        <li key={p.id}>
+                          <button
+                            disabled={why.length > 0}
+                            aria-describedby={
+                              why.length ? `vacant-why-${p.id}` : undefined
+                            }
+                            onClick={() => setModal({ type: "swap", player: p })}
+                          >
+                            <Avatar player={p} />
+                            <span>
+                              <strong>{p.name}</strong>
+                              <small>
+                                {p.position} · nota MC {gradeText(p, state)}
+                              </small>
+                            </span>
+                            {why.length ? (
+                              <small
+                                className="vacant-why"
+                                id={`vacant-why-${p.id}`}
+                              >
+                                <AlertTriangle size={12} aria-hidden="true" />
+                                {why[0]}
+                              </small>
+                            ) : (
+                              <span className="vacant-cta">
+                                Escalar
+                                <ArrowRight size={14} aria-hidden="true" />
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="vacant-empty">
+                    Nenhum reserva do elenco joga nesta posição.
+                  </p>
+                )}
+              </section>
+              <section className="vacant-section" aria-labelledby="vacant-market">
+                <h3 id="vacant-market">
+                  <ArrowLeftRight size={16} aria-hidden="true" />
+                  Do mercado
+                </h3>
+                <p>
+                  Veja as maiores notas MC que cabem no orçamento e no limite de
+                  estrangeiros.
+                </p>
+                <button
+                  className="button primary full"
+                  onClick={() => {
+                    setModal(null);
+                    navigate("exchange");
+                  }}
+                >
+                  Buscar reforço no mercado
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </section>
+            </Dialog>
+          );
+        })()}
       {modal?.type === "clear" && (
         <Dialog title="Limpar a escalação?" close={() => setModal(null)}>
           <p className="dialog-description">
@@ -2110,9 +2200,6 @@ function SwapImpact({
 }) {
   const reasons = eligibility(state, slotId, player);
   const cost = acquisitionCost(state, player);
-  const outgoing = state.lineup[slotId]
-    ? findPlayer(state.lineup[slotId]!)
-    : null;
   const after: AppState = {
     ...state,
     lineup: { ...state.lineup, [slotId]: player.id },
@@ -2122,9 +2209,8 @@ function SwapImpact({
   const diff = next - before;
   const foreignNow = foreignCount(state);
   const foreignAfter =
-    foreignNow -
-    Number(!!outgoing && outgoing.country !== "BR") +
-    Number(player.country !== "BR");
+    foreignNow +
+    Number(!state.squadIds.includes(player.id) && player.country !== "BR");
   const rows = [
     {
       label: "Orçamento",
@@ -2144,7 +2230,7 @@ function SwapImpact({
       bad: false,
     },
     {
-      label: "Estrangeiros",
+      label: "Estrangeiros no elenco",
       from: `${foreignNow} / ${state.foreignLimit}`,
       to: `${foreignAfter} / ${state.foreignLimit}`,
       note:

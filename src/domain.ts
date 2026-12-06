@@ -54,8 +54,16 @@ export const currentPlayers = (state: AppState) =>
     .map(findPlayer);
 export const isForeign = (player: Pick<Player, "country">) =>
   player.country !== "BR";
+/** Limite padrão de estrangeiros no elenco (os elencos reais têm até 10). */
+export const DEFAULT_FOREIGN_LIMIT = 11;
+/** Estrangeiros no elenco inteiro (titulares e banco). */
 export const foreignCount = (
-  state: AppState,
+  state: Pick<AppState, "squadIds">,
+  resolve: (id: string) => Pick<Player, "country"> = findPlayer,
+) => state.squadIds.map(resolve).filter(isForeign).length;
+/** Regra antiga (só escalados), usada pelo estudo piloto. */
+export const lineupForeignCount = (
+  state: Pick<AppState, "lineup">,
   resolve: (id: string) => Pick<Player, "country"> = findPlayer,
 ) =>
   Object.values(state.lineup)
@@ -82,7 +90,7 @@ export function initialState(clubId = "demo"): AppState {
     clubId,
     formation: "4-3-3",
     budget: 15,
-    foreignLimit: 3,
+    foreignLimit: DEFAULT_FOREIGN_LIMIT,
     lineup:
       clubId === "demo"
         ? Object.fromEntries(slots.map((s) => [s.id, s.playerId]))
@@ -131,11 +139,11 @@ export const eligibility = (
   slotId: string,
   candidate: Pick<Player, "id" | "country" | "position" | "estimatedFee">,
   resolve: (id: string) => Pick<Player, "country"> = findPlayer,
+  foreignRule: "squad" | "lineup" = "squad",
 ): string[] => {
   const slot = getSlots(state.formation).find((s) => s.id === slotId);
   if (!slot) return ["Posição inválida"];
   if (candidate.id === state.lineup[slotId]) return [];
-  const current = state.lineup[slotId] ? resolve(state.lineup[slotId]) : null;
   const reasons: string[] = [];
   const wageCap = state.recommendation.policy.monthlyWageCapThousands;
   if (!state.squadIds.includes(candidate.id) && wageCap !== null) {
@@ -153,13 +161,18 @@ export const eligibility = (
     Math.round(state.budget * 1e8)
   )
     reasons.push("Acima do orçamento");
-  if (
-    foreignCount(state, resolve) -
-      Number(!!current && isForeign(current)) +
-      Number(isForeign(candidate)) >
-    state.foreignLimit
-  )
-    reasons.push("Limite de estrangeiros");
+  // Só contratar um estrangeiro consome vaga: quem já é do elenco já conta.
+  const current = state.lineup[slotId] ? resolve(state.lineup[slotId]) : null;
+  const overLimit =
+    foreignRule === "lineup"
+      ? lineupForeignCount(state, resolve) -
+          Number(!!current && isForeign(current)) +
+          Number(isForeign(candidate)) >
+        state.foreignLimit
+      : !state.squadIds.includes(candidate.id) &&
+        isForeign(candidate) &&
+        foreignCount(state, resolve) + 1 > state.foreignLimit;
+  if (overLimit) reasons.push("Limite de estrangeiros");
   return reasons;
 };
 export const recommendations = (state: AppState, slotId: string) => {
@@ -353,7 +366,7 @@ export const parseState = (input: unknown): AppState => {
     !formations.includes(formation as Formation) ||
     !clubs.some((c) => c.id === clubId) ||
     !bounded(input.budget, 10000) ||
-    !bounded(input.foreignLimit, 11) ||
+    !bounded(input.foreignLimit, 40) ||
     !Number.isInteger(input.foreignLimit) ||
     !record(input.lineup) ||
     !record(input.evaluations) ||
@@ -464,6 +477,10 @@ export const parseState = (input: unknown): AppState => {
     transfers,
     recommendation: parseRecommendation(input.recommendation),
   };
-  if (foreignCount(state) > state.foreignLimit) return fail();
+  // Cenários antigos limitavam só os escalados; o limite agora vale para o
+  // elenco, então sobe para caber os estrangeiros que já estão nele.
+  const squadForeign = foreignCount(state);
+  if (squadForeign > state.foreignLimit)
+    state.foreignLimit = Math.max(DEFAULT_FOREIGN_LIMIT, squadForeign);
   return state;
 };
