@@ -5637,3 +5637,79 @@ article > small[id^="bench-why-"] {
 .slot-menu-move:hover {
   background: color-mix(in srgb, var(--green) 6%, transparent);
 }
+
+/* ===== Cartão "Para que serve" na Escalação ===== */
+.purpose-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 18px 28px;
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 24px 26px;
+  border: 1px solid color-mix(in srgb, var(--green) 30%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--green) 7%, var(--panel));
+}
+.purpose-intro h2 {
+  margin: 8px 0 10px;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.purpose-intro p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.purpose-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.purpose-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.purpose-steps b {
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: #fff;
+  font-size: 15px;
+}
+.purpose-steps span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.purpose-steps strong {
+  font-size: 14px;
+}
+.purpose-steps small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.purpose-card > .button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 46px;
+  padding: 0 22px;
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .purpose-card {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+  .purpose-intro h2 {
+    font-size: 19px;
+  }
+  .purpose-card > .button {
+    justify-self: stretch;
+  }
+}

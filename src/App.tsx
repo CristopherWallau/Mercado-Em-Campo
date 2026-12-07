@@ -146,6 +146,8 @@ function loadPreferences(): Preferences {
     return { dark: false, prioritizeTeam: true };
   }
 }
+const PURPOSE_KEY = "mercado-em-campo:objetivo-visto";
+
 // Origem de um arraste: posição no campo, ou null quando vem do banco.
 type DragSource = { from: string | null; playerId: string };
 
@@ -203,6 +205,9 @@ export default function App() {
   const [valuationTarget] = useState<string | undefined>();
   const [preferences, setPreferences] = useState(loadPreferences);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [purposeSeen, setPurposeSeen] = useState(
+    () => localStorage.getItem(PURPOSE_KEY) === "1",
+  );
   const importRef = useRef<HTMLInputElement>(null);
   const lineupRef = useRef<HTMLElement>(null);
   const [lineupVisit, setLineupVisit] = useState(0);
@@ -518,8 +523,8 @@ export default function App() {
       "Negociações documentadas, comparáveis e espaço para a sua análise.",
     ],
     overview: [
-      "O próximo capítulo é seu.",
-      "Monte o time e troque jogadores com a nota de recomendação MC.",
+      "Você no lugar da diretoria.",
+      "Escolha quem joga, veja quem o app recomenda para cada posição e simule contratações dentro do orçamento do seu clube.",
     ],
     profile: [
       "Perfil do jogador",
@@ -888,6 +893,55 @@ export default function App() {
             )}
           </div>
 
+          {view === "overview" && !purposeSeen && (
+            <section className="purpose-card" aria-labelledby="purpose-title">
+              <div className="purpose-intro">
+                <span className="eyebrow">PARA QUE SERVE O MERCADO EM CAMPO</span>
+                <h2 id="purpose-title">
+                  Seu time precisa de reforço? Teste a sua ideia antes de
+                  defendê-la.
+                </h2>
+                <p>
+                  O app é para torcedores que querem opinar sobre as
+                  contratações do seu clube com base em dados, e não só no
+                  palpite. Você monta o time, vê quem é o melhor substituto em
+                  cada posição e descobre se a troca cabe no orçamento.
+                </p>
+              </div>
+              <ol className="purpose-steps">
+                <li>
+                  <b>1</b>
+                  <span>
+                    <strong>Toque num jogador</strong>
+                    <small>Veja o perfil e a nota MC dele</small>
+                  </span>
+                </li>
+                <li>
+                  <b>2</b>
+                  <span>
+                    <strong>Veja a recomendação</strong>
+                    <small>Os melhores substitutos que cabem no orçamento</small>
+                  </span>
+                </li>
+                <li>
+                  <b>3</b>
+                  <span>
+                    <strong>Simule a troca</strong>
+                    <small>Confira o custo e como o time muda. Dá para desfazer</small>
+                  </span>
+                </li>
+              </ol>
+              <button
+                className="button primary"
+                onClick={() => {
+                  localStorage.setItem(PURPOSE_KEY, "1");
+                  setPurposeSeen(true);
+                }}
+              >
+                Entendi, vamos lá
+              </button>
+            </section>
+          )}
           {["overview", "market"].includes(view) && (
             <>
               <div className="team-strip">

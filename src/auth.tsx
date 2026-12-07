@@ -87,8 +87,9 @@ export function AuthScreen({
             <em>A próxima jogada.</em>
           </h1>
           <p>
-            Monte a escalação, descubra oportunidades e dê aos jogadores o valor
-            que faz sentido para você.
+            Para torcedores que querem opinar sobre as contratações do seu
+            clube: monte a escalação, veja quem o app recomenda para cada
+            posição e simule reforços dentro do orçamento real do time.
           </p>
           <div className="auth-mini-pitch" aria-hidden="true">
             <span />
