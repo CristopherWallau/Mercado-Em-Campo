@@ -1231,10 +1231,15 @@ async function guest(page: Page, scenario?: AppState) {
 }
 async function podium(page: Page) {
   if (await page.locator(".recommendations-panel").isVisible()) return;
-  if (!(await page.locator(".player-profile-page").isVisible()))
-    await page.locator('.pitch-player[aria-pressed="true"]').click();
+  if (await page.locator(".player-profile-page").isVisible()) {
+    await page
+      .getByRole("button", { name: "Buscar substituto no mercado" })
+      .click();
+    return;
+  }
+  await page.locator('.pitch-player[aria-pressed="true"]').click();
   await page
-    .getByRole("button", { name: "Trocar jogador", exact: true })
+    .getByRole("button", { name: /^Trocar por alguém do mercado/ })
     .click();
 }
 async function field(page: Page) {
@@ -1507,6 +1512,7 @@ test("clique abre perfil antes da troca e os retornos sempre mostram o campo", a
   await page
     .getByRole("button", { name: "Selecionar Henrique Lima, Centroavante" })
     .click();
+  await page.getByRole("button", { name: /^Ver perfil/ }).click();
   await expect(
     page.getByRole("heading", { name: "Perfil do jogador", exact: true }),
   ).toBeVisible();
@@ -1519,7 +1525,7 @@ test("clique abre perfil antes da troca e os retornos sempre mostram o campo", a
     fullPage: true,
   });
   await page
-    .getByRole("button", { name: "Trocar jogador", exact: true })
+    .getByRole("button", { name: "Buscar substituto no mercado" })
     .click();
   await expect(
     page.getByRole("heading", { name: "Pódio de substitutos", exact: true }),
@@ -1571,9 +1577,7 @@ test("formação, reservas, vagas abertas, completar e remanejar funcionam", asy
   await page
     .getByRole("button", { name: "Selecionar Alerrandro, Centroavante" })
     .click();
-  await page
-    .getByRole("button", { name: "Voltar ao banco", exact: true })
-    .click();
+  await page.getByRole("button", { name: /^Colocar na reserva/ }).click();
   await field(page);
   await expect(page.locator(".pitch-player.vacant")).toHaveCount(1);
   const reserve = page
@@ -1593,7 +1597,7 @@ test("formação, reservas, vagas abertas, completar e remanejar funcionam", asy
     .getByRole("button", { name: "Selecionar Juninho, Zagueiro", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Mover no campo", exact: true })
+    .getByRole("button", { name: "Mover para outra posição", exact: true })
     .click();
   await page
     .getByRole("button", {
@@ -1905,6 +1909,7 @@ test("novos elencos têm titulares, reservas e perfil oficial", async ({
   await page
     .getByRole("button", { name: "Selecionar Vitor Roque, Centroavante" })
     .click();
+  await page.getByRole("button", { name: /^Ver perfil/ }).click();
   await expect(page.locator(".player-profile-identity")).toContainText(
     "Vitor Roque",
   );
@@ -1994,7 +1999,7 @@ test("referência externa, plano e critérios geram recomendação explicada e r
     })
     .click();
   await page
-    .getByRole("button", { name: "Trocar jogador", exact: true })
+    .getByRole("button", { name: /^Trocar por alguém do mercado/ })
     .click();
   await expect(page.locator(".candidate").first()).toContainText(
     "Carlos Vinícius",

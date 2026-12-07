@@ -5,6 +5,8 @@ import {
   Sparkles,
   ExternalLink,
   Move,
+  Search,
+  Users,
 } from "lucide-react";
 import type { Player } from "./data";
 import { positionNames } from "./data";
@@ -23,6 +25,7 @@ export function PlayerProfile({
   onSwap,
   onMove,
   onBench,
+  onSubstitute,
 }: {
   player: Player;
   state: AppState;
@@ -32,6 +35,7 @@ export function PlayerProfile({
   onSwap: () => void;
   onMove: () => void;
   onBench: () => void;
+  onSubstitute: () => void;
 }) {
   const reason = mcReasons[player.id];
   return (
@@ -148,7 +152,7 @@ export function PlayerProfile({
       <div className="player-profile-footer panel">
         <p>
           {starter
-            ? "Veja quem pode ocupar esta posição, considerando seu orçamento e o limite de estrangeiros."
+            ? "Tire este jogador do time, troque por alguém do banco ou procure um substituto no mercado."
             : owned
               ? "Este atleta já pertence ao seu elenco. Escalá-lo não consome orçamento."
               : "Contratar desconta o custo do seu orçamento."}
@@ -160,29 +164,41 @@ export function PlayerProfile({
             escalação.
           </p>
         )}
-        <button
-          className="button primary full profile-swap-button"
-          disabled={!starter && reasons.length > 0}
-          onClick={onSwap}
-        >
-          <ArrowLeftRight size={19} />
-          {starter
-            ? "Trocar jogador"
-            : owned
+        {starter ? (
+          <>
+            <button
+              className="button primary full profile-swap-button"
+              onClick={onSubstitute}
+            >
+              <Users size={19} aria-hidden="true" />
+              Substituir por um jogador do banco
+            </button>
+            <div className="profile-secondary-actions">
+              <button className="button secondary" onClick={onBench}>
+                <ArrowDownLeft size={18} aria-hidden="true" />
+                Colocar na reserva
+              </button>
+              <button className="button secondary" onClick={onSwap}>
+                <Search size={18} aria-hidden="true" />
+                Buscar substituto no mercado
+              </button>
+              <button className="button secondary" onClick={onMove}>
+                <Move size={18} aria-hidden="true" />
+                Mover no campo
+              </button>
+            </div>
+          </>
+        ) : (
+          <button
+            className="button primary full profile-swap-button"
+            disabled={reasons.length > 0}
+            onClick={onSwap}
+          >
+            <ArrowLeftRight size={19} />
+            {owned
               ? "Escalar jogador"
               : `Contratar por ${money(acquisitionCost(state, player))}`}
-        </button>
-        {starter && (
-          <div className="profile-secondary-actions">
-            <button onClick={onMove}>
-              <Move size={15} />
-              Mover no campo
-            </button>
-            <button onClick={onBench}>
-              <ArrowDownLeft size={15} />
-              Voltar ao banco
-            </button>
-          </div>
+          </button>
         )}
       </div>
     </section>

@@ -32,6 +32,8 @@ import {
   Newspaper,
   Plus,
   RotateCcw,
+  Search,
+  UserRound,
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
@@ -117,6 +119,7 @@ type Modal =
   | { type: "evaluation"; player: Player; source?: string }
   | { type: "swap"; player: Player }
   | { type: "vacant"; slotId: string }
+  | { type: "slot"; slotId: string }
   | { type: "rules" | "help" | "reset" | "clear" }
   | { type: "import"; data: AppState }
   | { type: "club"; clubId: string }
@@ -566,7 +569,7 @@ export default function App() {
       const from = src.from;
       run(
         (s) => ({ ...s, lineup: { ...s.lineup, [from]: null } }),
-        `${player.name} voltou ao banco.`,
+        `${player.name} foi para a reserva.`,
       );
       return;
     }
@@ -591,7 +594,7 @@ export default function App() {
     try {
       setState(transferPlayer(state, slotId, player.id));
       setSelectedSlot(slotId);
-      const message = `${player.name} entrou no time${out ? ` e ${findPlayer(out).name} foi para o banco` : ""}.`;
+      const message = `${player.name} entrou no time${out ? ` e ${findPlayer(out).name} foi para a reserva` : ""}.`;
       setToastUndo(message);
       setToast(message);
     } catch (e) {
@@ -685,7 +688,8 @@ export default function App() {
     }
     setSelectedSlot(id);
     const playerId = state.lineup[id];
-    if (playerId) openProfile(findPlayer(playerId));
+    // Clique no titular abre um menu com o que dá para fazer com ele.
+    if (playerId) setModal({ type: "slot", slotId: id });
     else setModal({ type: "vacant", slotId: id });
   }
   if (loading)
@@ -966,6 +970,12 @@ export default function App() {
                   setMoveFrom(profileSlot);
                 }
               }}
+              onSubstitute={() => {
+                if (profileSlot) {
+                  setSelectedSlot(profileSlot);
+                  setModal({ type: "vacant", slotId: profileSlot });
+                }
+              }}
               onBench={() => {
                 if (profileSlot) {
                   run(
@@ -973,7 +983,7 @@ export default function App() {
                       ...s,
                       lineup: { ...s.lineup, [profileSlot]: null },
                     }),
-                    `${profilePlayer.name} voltou ao banco.`,
+                    `${profilePlayer.name} foi para a reserva.`,
                   );
                   navigate("overview");
                 }
@@ -1042,9 +1052,9 @@ export default function App() {
                         <span className="eyebrow">A PRÓXIMA JOGADA</span>
                         <h2>Seu time, sua estratégia.</h2>
                         <p>
-                          Arraste os jogadores para trocar de posição ou
-                          puxe um reserva do banco. Toque em um jogador para
-                          ver o perfil e a nota MC.
+                          Toque em um jogador para ver o perfil ou trocá-lo.
+                          Você também pode arrastar jogadores entre as
+                          posições e o banco.
                         </p>
                       </div>
                     </div>
@@ -1314,7 +1324,7 @@ export default function App() {
                             setMoveFrom(selectedSlot);
                           }}
                         >
-                          <Move size={14} />
+                          <Move size={16} />
                           Mover no campo
                         </button>
                         <button
@@ -1324,12 +1334,12 @@ export default function App() {
                                 ...s,
                                 lineup: { ...s.lineup, [selectedSlot]: null },
                               }),
-                              `${selected.name} voltou ao banco.`,
+                              `${selected.name} foi para a reserva.`,
                             )
                           }
                         >
-                          <ArrowDownLeft size={14} />
-                          Voltar ao banco
+                          <ArrowDownLeft size={16} />
+                          Colocar na reserva
                         </button>
                       </div>
                     )}
@@ -2020,7 +2030,7 @@ export default function App() {
             player={modal.player}
           />
           <p className="dialog-description">
-            {selected ? `${selected.name} voltará ao banco. ` : ""}
+            {selected ? `${selected.name} vai para a reserva. ` : ""}
             {state.squadIds.includes(modal.player.id)
               ? "Trocas dentro do elenco não consomem orçamento."
               : "O custo sai do seu orçamento ao confirmar."}
@@ -2031,7 +2041,7 @@ export default function App() {
             onClick={() => {
               try {
                 setState(transferPlayer(state, selectedSlot, modal.player.id));
-                const message = `${modal.player.name} entrou no time${selected ? ` e ${selected.name} foi para o banco` : ""}.`;
+                const message = `${modal.player.name} entrou no time${selected ? ` e ${selected.name} foi para a reserva` : ""}.`;
                 setToastUndo(message);
                 setToast(message);
                 navigate("overview");
@@ -2136,6 +2146,112 @@ export default function App() {
           </div>
         </Dialog>
       )}
+      {modal?.type === "slot" &&
+        (() => {
+          const slotId = modal.slotId;
+          const holderId = state.lineup[slotId];
+          const slot = positions.find((p) => p.id === slotId);
+          if (!holderId || !slot) return null;
+          const holder = findPlayer(holderId);
+          const choose = (action: () => void) => {
+            setSelectedSlot(slotId);
+            action();
+          };
+          return (
+            <Dialog title={holder.name} close={() => setModal(null)}>
+              <div className="slot-menu-head">
+                <Avatar player={holder} large />
+                <span>
+                  <strong>{positionNames[slot.position]}</strong>
+                  <small>
+                    Nota MC {gradeText(holder, state)} · {holder.club}
+                  </small>
+                </span>
+              </div>
+              <div className="slot-menu">
+                <button
+                  onClick={() =>
+                    choose(() => {
+                      setModal(null);
+                      openProfile(holder);
+                    })
+                  }
+                >
+                  <UserRound size={22} aria-hidden="true" />
+                  <span>
+                    <strong>Ver perfil</strong>
+                    <small>Dados do jogador e como a nota MC é calculada</small>
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+                <button
+                  onClick={() =>
+                    choose(() => setModal({ type: "vacant", slotId }))
+                  }
+                >
+                  <Users size={22} aria-hidden="true" />
+                  <span>
+                    <strong>Trocar por alguém do banco</strong>
+                    <small>Sem custo, com jogadores do seu elenco</small>
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+                <button
+                  onClick={() =>
+                    choose(() => {
+                      setModal(null);
+                      navigate("exchange");
+                    })
+                  }
+                >
+                  <Search size={22} aria-hidden="true" />
+                  <span>
+                    <strong>Trocar por alguém do mercado</strong>
+                    <small>Veja os melhores substitutos que cabem no orçamento</small>
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+                <button
+                  onClick={() =>
+                    choose(() => {
+                      setModal(null);
+                      run(
+                        (s) => ({
+                          ...s,
+                          lineup: { ...s.lineup, [slotId]: null },
+                        }),
+                        `${holder.name} foi para a reserva.`,
+                      );
+                    })
+                  }
+                >
+                  <ArrowDownLeft size={22} aria-hidden="true" />
+                  <span>
+                    <strong>Colocar na reserva</strong>
+                    <small>A posição fica aberta para você escalar outro</small>
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </div>
+              <button
+                className="slot-menu-move"
+                onClick={() =>
+                  choose(() => {
+                    setModal(null);
+                    setMoveFrom(slotId);
+                  })
+                }
+              >
+                <Move size={16} aria-hidden="true" />
+                Mover para outra posição
+              </button>
+              <p className="slot-menu-tip">
+                Dica: você também pode arrastar o jogador para outra posição ou
+                para o banco.
+              </p>
+            </Dialog>
+          );
+        })()}
       {modal?.type === "vacant" &&
         (() => {
           const slot = positions.find((p) => p.id === modal.slotId);
@@ -2145,19 +2261,27 @@ export default function App() {
             .map(findPlayer)
             .filter((p) => compatible(p, slot))
             .sort((a, b) => playerScore(b, state) - playerScore(a, state));
+          const holder = state.lineup[slot.id]
+            ? findPlayer(state.lineup[slot.id]!)
+            : null;
           return (
             <Dialog
-              title={`Quem entra como ${positionNames[slot.position].toLowerCase()}?`}
+              title={
+                holder
+                  ? `Quem entra no lugar de ${holder.name}?`
+                  : `Quem entra como ${positionNames[slot.position].toLowerCase()}?`
+              }
               close={() => setModal(null)}
             >
               <p className="dialog-description">
-                Esta vaga está aberta. Escale alguém do seu elenco, sem custo,
-                ou procure um reforço no mercado.
+                {holder
+                  ? `${holder.name} vai para a reserva. Escolha alguém do banco, sem custo, ou procure um reforço no mercado.`
+                  : "Esta vaga está aberta. Escale alguém do seu elenco, sem custo, ou procure um reforço no mercado."}
               </p>
               <section className="vacant-section" aria-labelledby="vacant-squad">
                 <h3 id="vacant-squad">
                   <Users size={16} aria-hidden="true" />
-                  Do seu elenco · sem custo
+                  Do seu banco · sem custo
                 </h3>
                 {reserves.length ? (
                   <ul className="vacant-list">
@@ -2189,7 +2313,7 @@ export default function App() {
                               </small>
                             ) : (
                               <span className="vacant-cta">
-                                Escalar
+                                {holder ? "Substituir" : "Escalar"}
                                 <ArrowRight size={14} aria-hidden="true" />
                               </span>
                             )}
@@ -2200,7 +2324,7 @@ export default function App() {
                   </ul>
                 ) : (
                   <p className="vacant-empty">
-                    Nenhum reserva do elenco joga nesta posição.
+                    Nenhum jogador do banco joga nesta posição.
                   </p>
                 )}
               </section>
