@@ -5366,3 +5366,151 @@ article > small[id^="bench-why-"] {
   outline: 3px solid #2f8f63;
   outline-offset: 2px;
 }
+
+/* ===== Campo maior e arrastar e soltar =====
+   Os tamanhos acompanham a largura do campo (unidades cqw), então valem
+   no desktop e no celular sem depender das regras por breakpoint acima. */
+.pitch {
+  container-type: inline-size;
+}
+.pitch .pitch-player {
+  width: clamp(64px, 19cqw, 128px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.pitch .pitch-player.vacant {
+  cursor: pointer;
+}
+.pitch.is-dragging .pitch-player {
+  cursor: grabbing;
+}
+.pitch .player-token {
+  width: clamp(40px, 11cqw, 74px);
+  height: clamp(40px, 11cqw, 74px);
+}
+.pitch .pitch-player .avatar {
+  width: calc(clamp(40px, 11cqw, 74px) - 4px);
+  height: calc(clamp(40px, 11cqw, 74px) - 4px);
+  font-size: clamp(12px, 2.4cqw, 16px);
+}
+.pitch .pitch-player > strong {
+  font-size: clamp(10px, 2.1cqw, 14px);
+  max-width: 100%;
+  padding: clamp(2px, 0.7cqw, 4px) clamp(4px, 1.2cqw, 7px);
+  margin-top: clamp(3px, 1cqw, 6px);
+}
+.pitch .pitch-position {
+  font-size: clamp(9px, 1.7cqw, 12px);
+}
+.pitch .pitch-score {
+  font-size: clamp(10px, 1.8cqw, 12px);
+  right: -12px;
+}
+.pitch .jersey-number {
+  height: clamp(18px, 3.4cqw, 24px);
+  min-width: clamp(18px, 3.4cqw, 24px);
+  font-size: clamp(10px, 1.8cqw, 12px);
+}
+.pitch .pitch-player img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+/* Durante o arraste: verde onde pode soltar, apagado onde não pode. */
+.pitch .pitch-player.dragging {
+  opacity: 0.35;
+}
+.pitch .pitch-player.drop-no {
+  opacity: 0.45;
+  filter: saturate(0.4);
+}
+.pitch .pitch-player.drop-ok .player-token {
+  border: 2px dashed #e7f7a8;
+  box-shadow: 0 0 0 6px #d9f19e40;
+}
+.pitch .pitch-player.drop-over .player-token {
+  border-style: solid;
+  transform: scale(1.12);
+  box-shadow: 0 0 0 9px #d9f19e80;
+}
+.bench-heading p {
+  font-size: 12px;
+}
+.bench-list {
+  border-radius: 10px;
+  transition: background 0.15s, outline-color 0.15s;
+  outline: 2px dashed transparent;
+  outline-offset: -6px;
+  min-height: 120px;
+}
+.bench-list.drop-ok {
+  outline-color: var(--green);
+  background: color-mix(in srgb, var(--green) 6%, transparent);
+}
+.bench-list.drop-over {
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+}
+.bench-card {
+  flex: 0 0 128px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.bench-card.dragging {
+  opacity: 0.35;
+}
+.bench-card img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.bench-profile .avatar {
+  width: 54px;
+  height: 54px;
+}
+.bench-profile strong {
+  font-size: 13px;
+}
+.bench-profile > span:last-child {
+  font-size: 11px;
+}
+.bench-action {
+  font-size: 12px;
+  padding: 8px 4px;
+  min-height: 34px;
+}
+.bench-card > small {
+  font-size: 11px;
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  transform: translate(-50%, calc(-100% - 18px));
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.drag-ghost .avatar {
+  width: 70px;
+  height: 70px;
+  border: 3px solid #fff;
+  box-shadow: 0 10px 24px #0007;
+}
+.drag-ghost strong {
+  font-size: 13px;
+  background: #102c21;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+.drag-ghost.over .avatar {
+  border-color: #d9f19e;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pitch .pitch-player.drop-over .player-token {
+    transform: none;
+  }
+}

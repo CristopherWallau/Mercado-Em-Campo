@@ -7,7 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import type {
+  CSSProperties,
+  FormEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   AlertTriangle,
   ArrowDownLeft,
@@ -139,6 +143,9 @@ function loadPreferences(): Preferences {
     return { dark: false, prioritizeTeam: true };
   }
 }
+// Origem de um arraste: posição no campo, ou null quando vem do banco.
+type DragSource = { from: string | null; playerId: string };
+
 function PitchLines() {
   return (
     <svg
@@ -176,6 +183,13 @@ export default function App() {
   const [selectedSlot, setSelectedSlot] = useState("st");
   const [profilePlayerId, setProfilePlayerId] = useState<string | null>(null);
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{
+    src: DragSource;
+    x: number;
+    y: number;
+    over: string | null;
+  } | null>(null);
+  const suppressClick = useRef(false);
   const [modal, setModal] = useState<Modal | null>(null);
   const [toast, setToast] = useState("");
   // Mensagem à qual o botão Desfazer pertence; outros avisos não o mostram.
@@ -529,7 +543,136 @@ export default function App() {
       "Suas preferências, sua conta e sua experiência em campo.",
     ],
   };
+  // Arrastar e soltar com eventos de ponteiro: funciona com mouse e toque.
+  // O clique continua funcionando como alternativa (teclado e WCAG 2.5.7).
+  function dropAllowed(src: DragSource, slotId: string) {
+    const slot = positions.find((s) => s.id === slotId);
+    if (!slot || src.from === slotId) return false;
+    const player = findPlayer(src.playerId);
+    if (src.from === null)
+      return eligibility(state, slotId, player).length === 0;
+    const origin = positions.find((s) => s.id === src.from)!;
+    const occupant = state.lineup[slotId];
+    return (
+      compatible(player, slot) &&
+      (!occupant || compatible(findPlayer(occupant), origin))
+    );
+  }
+  function finishDrop(src: DragSource, target: string | null) {
+    if (!target) return;
+    const player = findPlayer(src.playerId);
+    if (target === "bench") {
+      if (!src.from) return;
+      const from = src.from;
+      run(
+        (s) => ({ ...s, lineup: { ...s.lineup, [from]: null } }),
+        `${player.name} voltou ao banco.`,
+      );
+      return;
+    }
+    const slotId = target.slice("slot:".length);
+    if (slotId === src.from) return;
+    if (src.from) {
+      try {
+        setState(swapSlots(state, src.from, slotId));
+        setSelectedSlot(slotId);
+        setToast(`${player.name} mudou de posição.`);
+      } catch (e) {
+        setToast((e as Error).message);
+      }
+      return;
+    }
+    const reasons = eligibility(state, slotId, player);
+    if (reasons.length) {
+      setToast(`${player.name} não pode entrar aí: ${reasons[0]}`);
+      return;
+    }
+    const out = state.lineup[slotId];
+    try {
+      setState(transferPlayer(state, slotId, player.id));
+      setSelectedSlot(slotId);
+      const message = `${player.name} entrou no time${out ? ` e ${findPlayer(out).name} foi para o banco` : ""}.`;
+      setToastUndo(message);
+      setToast(message);
+    } catch (e) {
+      setToast((e as Error).message);
+    }
+  }
+  const finishDropRef = useRef(finishDrop);
+  finishDropRef.current = finishDrop;
+  function dropTargetAt(x: number, y: number) {
+    const el = document
+      .elementFromPoint(x, y)
+      ?.closest<HTMLElement>("[data-drop]");
+    return el?.dataset.drop ?? null;
+  }
+  function beginDrag(e: ReactPointerEvent, src: DragSource) {
+    if (e.button !== 0 || !e.isPrimary) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let active = false;
+    let lastX = startX;
+    let lastY = startY;
+    let timer = 0;
+    // Perto da borda da tela, a página rola sozinha: o banco fica abaixo do
+    // campo e precisa ser alcançável durante o arraste.
+    const autoScroll = () => {
+      const edge = 70;
+      const h = window.innerHeight;
+      const speed =
+        lastY < edge
+          ? -Math.ceil((edge - lastY) / 4)
+          : lastY > h - edge
+            ? Math.ceil((lastY - (h - edge)) / 4)
+            : 0;
+      if (speed) {
+        window.scrollBy(0, speed);
+        setDrag((d) =>
+          d ? { ...d, over: dropTargetAt(lastX, lastY) } : d,
+        );
+      }
+    };
+    const move = (ev: PointerEvent) => {
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      if (
+        !active &&
+        Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6
+      )
+        return;
+      if (!active) timer = window.setInterval(autoScroll, 16);
+      active = true;
+      setDrag({
+        src,
+        x: ev.clientX,
+        y: ev.clientY,
+        over: dropTargetAt(ev.clientX, ev.clientY),
+      });
+    };
+    const stop = () => {
+      clearInterval(timer);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", cancel);
+    };
+    const end = (ev: PointerEvent) => {
+      stop();
+      if (!active) return;
+      suppressClick.current = true;
+      setTimeout(() => (suppressClick.current = false), 0);
+      setDrag(null);
+      finishDropRef.current(src, dropTargetAt(ev.clientX, ev.clientY));
+    };
+    const cancel = () => {
+      stop();
+      setDrag(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", cancel);
+  }
   function chooseSlot(id: string) {
+    if (suppressClick.current) return;
     if (moveFrom) {
       try {
         setState(swapSlots(state, moveFrom, id));
@@ -899,8 +1042,9 @@ export default function App() {
                         <span className="eyebrow">A PRÓXIMA JOGADA</span>
                         <h2>Seu time, sua estratégia.</h2>
                         <p>
-                          Toque em um jogador para ver o perfil, a nota MC e
-                          quem pode substituí-lo.
+                          Arraste os jogadores para trocar de posição ou
+                          puxe um reserva do banco. Toque em um jogador para
+                          ver o perfil e a nota MC.
                         </p>
                       </div>
                     </div>
@@ -929,7 +1073,7 @@ export default function App() {
                         </button>
                       ))}
                     </div>
-                    <div className="pitch">
+                    <div className={`pitch ${drag ? "is-dragging" : ""}`}>
                       <PitchLines />
                       <span className="pitch-caption">
                         {club.name.toUpperCase()}
@@ -939,11 +1083,28 @@ export default function App() {
                         const p = state.lineup[slot.id]
                           ? findPlayer(state.lineup[slot.id]!)
                           : null;
+                        const dropState = drag
+                          ? drag.src.from === slot.id
+                            ? "dragging"
+                            : dropAllowed(drag.src, slot.id)
+                              ? `drop-ok ${drag.over === `slot:${slot.id}` ? "drop-over" : ""}`
+                              : "drop-no"
+                          : "";
                         return (
                           <button
-                            className={`pitch-player ${selectedSlot === slot.id ? "selected" : ""} ${moveFrom === slot.id ? "moving" : ""} ${!p ? "vacant" : ""}`}
+                            className={`pitch-player ${selectedSlot === slot.id ? "selected" : ""} ${moveFrom === slot.id ? "moving" : ""} ${!p ? "vacant" : ""} ${dropState}`}
                             key={slot.id}
+                            data-drop={`slot:${slot.id}`}
                             style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
+                            onPointerDown={
+                              p
+                                ? (e) =>
+                                    beginDrag(e, {
+                                      from: slot.id,
+                                      playerId: p.id,
+                                    })
+                                : undefined
+                            }
                             onClick={() => chooseSlot(slot.id)}
                             aria-label={
                               p
@@ -1040,18 +1201,30 @@ export default function App() {
                         Banco de reservas<span>{bench.length}</span>
                       </h3>
                       <p>
-                        Selecione uma posição no campo. Depois, escolha quem
-                        entra.
+                        Arraste um reserva até uma posição do campo para
+                        escalá-lo. Para tirar alguém do time, arraste o
+                        jogador até aqui.
                       </p>
                     </div>
-                    <div className="bench-list">
+                    <div
+                      className={`bench-list ${drag?.src.from ? "drop-ok" : ""} ${drag?.over === "bench" ? "drop-over" : ""}`}
+                      data-drop="bench"
+                    >
                       {bench.map((p) => {
                         const reasons = eligibility(state, selectedSlot, p);
                         return (
-                          <article className="bench-card" key={p.id}>
+                          <article
+                            className={`bench-card ${drag?.src.playerId === p.id ? "dragging" : ""}`}
+                            key={p.id}
+                            onPointerDown={(e) =>
+                              beginDrag(e, { from: null, playerId: p.id })
+                            }
+                          >
                             <button
                               className="bench-profile"
-                              onClick={() => openProfile(p)}
+                              onClick={() => {
+                                if (!suppressClick.current) openProfile(p);
+                              }}
                             >
                               <Avatar player={p} />
                               <strong>{p.name}</strong>
@@ -1584,6 +1757,16 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {drag && (
+        <div
+          className={`drag-ghost ${drag.over ? "over" : ""}`}
+          style={{ left: drag.x, top: drag.y }}
+          aria-hidden="true"
+        >
+          <Avatar player={findPlayer(drag.src.playerId)} />
+          <strong>{findPlayer(drag.src.playerId).name}</strong>
+        </div>
+      )}
       <div className="toast-region" role="status" aria-live="polite">
         {toast && (
           <div className="toast">

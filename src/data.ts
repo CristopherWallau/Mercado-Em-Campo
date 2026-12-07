@@ -445,8 +445,8 @@ export const slots: {
   { id: "cm2", position: "MEI", x: 50, y: 46, playerId: "p08" },
   { id: "dm", position: "VOL", x: 67, y: 60, playerId: "p06" },
   { id: "lb", position: "LE", x: 13, y: 76, playerId: "p05" },
-  { id: "cb1", position: "ZAG", x: 37, y: 81, playerId: "p03" },
-  { id: "cb2", position: "ZAG", x: 63, y: 81, playerId: "p04" },
+  { id: "cb1", position: "ZAG", x: 34, y: 79, playerId: "p03" },
+  { id: "cb2", position: "ZAG", x: 66, y: 79, playerId: "p04" },
   { id: "rb", position: "LD", x: 87, y: 76, playerId: "p02" },
   { id: "gk", position: "GOL", x: 50, y: 92, playerId: "p01" },
 ];
