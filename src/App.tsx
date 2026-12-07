@@ -77,7 +77,7 @@ import type { User } from "./auth";
 import { News } from "./News";
 import { Settings } from "./Settings";
 import { PlayerProfile } from "./PlayerProfile";
-import { McScoreInfo } from "./McScoreInfo";
+import { McBreakdown, McScoreInfo } from "./McScoreInfo";
 import { STATIC_MODE } from "./asset";
 import { Market } from "./Market";
 import { SquadInsights } from "./SquadInsights";
@@ -1412,8 +1412,10 @@ export default function App() {
                             <strong>
                               Recomendação: {eligible[0].player.name}.
                             </strong>{" "}
-                            É a maior nota MC entre as opções que cabem no
-                            orçamento e no limite de estrangeiros.
+                            Tem a maior nota MC ({scoreText(eligible[0].score)})
+                            entre as opções que cabem no orçamento e no limite
+                            de estrangeiros. A conta de cada nota aparece nos
+                            cartões abaixo.
                           </>
                         ) : (
                           <>
@@ -1502,6 +1504,7 @@ export default function App() {
                               <small>nota MC</small>
                             </span>
                           </div>
+                          <McBreakdown player={r.player} compact />
                           {mcReasons[r.player.id] && (
                             <div className="candidate-explanation">
                               <p>{mcReasons[r.player.id]}</p>

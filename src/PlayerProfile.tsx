@@ -13,7 +13,7 @@ import { positionNames } from "./data";
 import type { AppState } from "./domain";
 import { acquisitionCost, playerScore } from "./domain";
 import { mcReasons } from "./mc-scores";
-import { McScoreInfo } from "./McScoreInfo";
+import { McBreakdown, McScoreInfo } from "./McScoreInfo";
 import { Avatar, dateText, money, scoreText } from "./ui";
 
 export function PlayerProfile({
@@ -142,11 +142,9 @@ export function PlayerProfile({
             <Sparkles size={17} aria-hidden="true" />{" "}
             {scoreText(playerScore(player, state))} de 10
           </h3>
-          <p>
-            {reason ??
-              "Nota definida pela equipe Mercado em Campo para comparar opções na mesma posição."}
-          </p>
-          <McScoreInfo player={player} />
+          <McBreakdown player={player} />
+          {reason && <p>{reason}</p>}
+          <McScoreInfo />
         </div>
       </div>
       <div className="player-profile-footer panel">

@@ -70,3 +70,65 @@ export function McScoreInfo({ player }: { player?: Player }) {
     </details>
   );
 }
+
+const pct = (k: keyof typeof mcWeights) => {
+  const total = mcWeights.tactical + mcWeights.quality + mcWeights.project;
+  return ((mcWeights[k] / total) * 100).toLocaleString("pt-BR", {
+    maximumFractionDigits: 1,
+  });
+};
+
+/**
+ * A conta da nota MC sempre visível: cada critério com sua nota, seu peso e
+ * a soma. Jogadores sem análise detalhada recebem o selo "Nota estimada",
+ * para não aparentar a mesma precisão dos analisados.
+ */
+export function McBreakdown({
+  player,
+  compact = false,
+}: {
+  player: Player;
+  compact?: boolean;
+}) {
+  const parts = player.real ? mcParts[player.id] : undefined;
+  if (!parts)
+    return (
+      <div className={`mc-breakdown estimated ${compact ? "compact" : ""}`}>
+        <span className="mc-estimated-badge">Nota estimada</span>
+        {!compact && (
+          <p>
+            Este jogador ainda não foi analisado critério a critério pela
+            equipe. A nota é uma estimativa do catálogo, usada só para comparar
+            opções na mesma posição.
+          </p>
+        )}
+      </div>
+    );
+  const keys = Object.keys(mcWeights) as (keyof typeof mcWeights)[];
+  return (
+    <div className={`mc-breakdown ${compact ? "compact" : ""}`}>
+      <ul aria-label={`Composição da nota MC de ${player.name}`}>
+        {keys.map((k) => (
+          <li key={k}>
+            <span className="mc-part-label">
+              {mcPartLabels[k]}
+              <small>peso {pct(k)}%</small>
+            </span>
+            <span className="mc-bar" aria-hidden="true">
+              <i style={{ width: `${parts[k] * 10}%` }} />
+            </span>
+            <b>{scoreText(parts[k])}</b>
+          </li>
+        ))}
+      </ul>
+      {!compact && (
+        <p className="mc-formula">
+          {keys
+            .map((k) => `${pct(k)}% × ${scoreText(parts[k])}`)
+            .join(" + ")}{" "}
+          = <strong>{scoreText(mcWeighted(parts))}</strong>
+        </p>
+      )}
+    </div>
+  );
+}

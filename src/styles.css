@@ -5713,3 +5713,113 @@ article > small[id^="bench-why-"] {
     justify-self: stretch;
   }
 }
+
+/* ===== Conta da nota MC sempre visível ===== */
+.mc-breakdown {
+  margin: 14px 0;
+}
+.mc-breakdown ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.mc-breakdown li {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(80px, 1.3fr) 34px;
+  align-items: center;
+  gap: 12px;
+}
+.mc-part-label {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.mc-part-label small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.mc-bar {
+  height: 10px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--green) 12%, var(--soft));
+  overflow: hidden;
+}
+.mc-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--green);
+}
+.mc-breakdown li > b {
+  font-size: 15px;
+  text-align: right;
+  color: var(--ink);
+}
+.mc-formula {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.mc-formula strong {
+  color: var(--green);
+  font-size: 15px;
+}
+.mc-estimated-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #f7eddf;
+  color: #7a5520;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mc-breakdown.estimated p {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.mc-breakdown.compact {
+  margin: 4px 16px 10px;
+}
+.mc-breakdown.compact ul {
+  gap: 6px;
+}
+.mc-breakdown.compact li {
+  grid-template-columns: minmax(120px, 1fr) minmax(60px, 1.4fr) 30px;
+  gap: 10px;
+}
+.mc-breakdown.compact .mc-part-label {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+}
+.mc-breakdown.compact .mc-part-label small {
+  font-size: 11px;
+}
+.mc-breakdown.compact .mc-bar {
+  height: 7px;
+}
+.mc-breakdown.compact li > b {
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .mc-breakdown.compact .mc-part-label {
+    flex-direction: column;
+    gap: 0;
+  }
+  .mc-breakdown.compact li,
+  .mc-breakdown li {
+    grid-template-columns: minmax(110px, 1fr) minmax(60px, 1fr) 30px;
+  }
+}
